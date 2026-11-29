@@ -22,11 +22,16 @@ export interface Genes {
   kp: number;
   ki: number;
   kd: number;
+  /** Velocidade base (m/s), quando a velocidade também evolui. */
+  v?: number;
 }
 
-export const GENES: (keyof Genes)[] = ['kp', 'ki', 'kd'];
+export type Gene = 'kp' | 'ki' | 'kd' | 'v';
 
-export type Faixas = Record<keyof Genes, [number, number]>;
+/** Genes do PID, sempre presentes. */
+export const GENES: ('kp' | 'ki' | 'kd')[] = ['kp', 'ki', 'kd'];
+
+export type Faixas = Record<'kp' | 'ki' | 'kd', [number, number]> & { v?: [number, number] };
 
 /** Base da aptidão de voltas incompletas. */
 export const APTIDAO_INCOMPLETA = 2;
@@ -34,7 +39,7 @@ export const APTIDAO_INCOMPLETA = 2;
 export const APTIDAO_MAXIMA = APTIDAO_INCOMPLETA + 1;
 
 /** Faixa padrão, usada quando não há resultado de Ziegler-Nichols. */
-export const FAIXAS_PADRAO: Faixas = { kp: [0, 3], ki: [0, 10], kd: [0, 0.1] };
+export const FAIXAS_PADRAO: Faixas = { kp: [0, 6], ki: [0, 20], kd: [0, 0.3] };
 
 export interface ConfigAG {
   populacao: number;
@@ -54,8 +59,10 @@ export interface ConfigAG {
   pesoTempo: number;
   /** Peso do erro RMS, w_e. */
   pesoErro: number;
-  /** Tempo limite da volta como múltiplo de t_ref. */
+  /** Tempo limite da volta como múltiplo do tempo de referência. */
   fatorTempoLimite: number;
+  /** A velocidade base também evolui (quarto gene), dentro de faixas.v. */
+  evoluirVelocidade: boolean;
 }
 
 export const CONFIG_AG_PADRAO: ConfigAG = {
@@ -71,7 +78,12 @@ export const CONFIG_AG_PADRAO: ConfigAG = {
   pesoTempo: 0.5,
   pesoErro: 0.5,
   fatorTempoLimite: 3,
+  evoluirVelocidade: false,
 };
+
+export function genesAtivos(config: Pick<ConfigAG, 'evoluirVelocidade' | 'faixas'>): Gene[] {
+  return config.evoluirVelocidade && config.faixas.v ? [...GENES, 'v'] : [...GENES];
+}
 
 /** Pesos a partir do controle "rápido <-> suave" (0 = só tempo, 1 = só erro). */
 export function pesosDeSuavidade(lambda: number): { pesoTempo: number; pesoErro: number } {
@@ -79,10 +91,15 @@ export function pesosDeSuavidade(lambda: number): { pesoTempo: number; pesoErro:
   return { pesoTempo: 1 - l, pesoErro: l };
 }
 
-/** Faixa de busca sugerida a partir de ganhos de referência: de 0 a 3 vezes cada ganho. */
-export function faixasDeReferencia(g: Genes): Faixas {
-  const f = (v: number, padrao: [number, number]): [number, number] => (v > 0 ? [0, 3 * v] : padrao);
-  return { kp: f(g.kp, FAIXAS_PADRAO.kp), ki: f(g.ki, FAIXAS_PADRAO.ki), kd: f(g.kd, FAIXAS_PADRAO.kd) };
+/**
+ * Faixa de busca sugerida a partir do Ziegler-Nichols: Kp de 0 a 5 Ku, Ki de 0 a 3 vezes
+ * o Ki da linha PID e Kd de 0 a 15 vezes o Kd da linha PID. Os ganhos de ZN são medidos
+ * numa reta e costumam ser fracos nas curvas, por isso a faixa vai bem além deles.
+ */
+export function faixasDeZN(ku: number, pid: Genes): Faixas {
+  const f = (v: number, fator: number, padrao: [number, number]): [number, number] =>
+    v > 0 && Number.isFinite(v) ? [0, fator * v] : padrao;
+  return { kp: f(ku, 5, FAIXAS_PADRAO.kp), ki: f(pid.ki, 3, FAIXAS_PADRAO.ki), kd: f(pid.kd, 15, FAIXAS_PADRAO.kd) };
 }
 
 export interface Avaliacao {
@@ -111,11 +128,17 @@ export interface ResultadoGeracao {
   geracoesSemMelhora: number;
 }
 
+/** Controlador com os genes do indivíduo aplicados. */
+export function controleDoIndividuo(controle: ParametrosControle, g: Genes): ParametrosControle {
+  return { ...controle, kp: g.kp, ki: g.ki, kd: g.kd, velocidadeBase: g.v ?? controle.velocidadeBase };
+}
+
 /** Opções de simulação usadas na avaliação (as mesmas na tela e no Worker). */
-export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: ParametrosControle): Partial<OpcoesSimulacao> {
+export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: ParametrosControle, g?: Genes): Partial<OpcoesSimulacao> {
   return {
     semente: derivarSemente(config.semente, 7919),
-    tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, controle),
+    // O tempo limite usa a velocidade do próprio indivíduo, para não punir quem anda devagar.
+    tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, g ? controleDoIndividuo(controle, g) : controle),
     aoFimDaVolta: 'parar',
     registrarSerie: false,
   };
@@ -124,7 +147,7 @@ export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: Parame
 export function criarSimulacaoAvaliacao(
   config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
 ): Simulacao {
-  return new Simulacao(pista, robo, { ...controle, ...g }, opcoesAvaliacao(config, pista, controle));
+  return new Simulacao(pista, robo, controleDoIndividuo(controle, g), opcoesAvaliacao(config, pista, controle, g));
 }
 
 export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG, 'pesoTempo' | 'pesoErro'>): number {
@@ -137,8 +160,10 @@ export function avaliar(
   config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
 ): Avaliacao {
   const sim = criarSimulacaoAvaliacao(config, pista, robo, controle, g);
+  // t_ref usa sempre a velocidade base escolhida pelo usuário: com a velocidade
+  // evoluindo, um robô mais rápido tem t/t_ref menor que 1.
   const tRef = tempoReferencia(pista, controle);
-  sim.executarAteFim(config.fatorTempoLimite * tRef + 5);
+  sim.executarAteFim(Number(sim.opcoes.tempoLimite) + 5);
   if (sim.emAndamento) sim.encerrar();
   const r = sim.resultados[sim.resultados.length - 1];
   return {
@@ -184,24 +209,38 @@ export class AlgoritmoGenetico {
     );
   }
 
+  private get ativos(): Gene[] {
+    return genesAtivos(this.config);
+  }
+
+  private faixa(k: Gene): [number, number] {
+    return (this.config.faixas as Record<Gene, [number, number]>)[k];
+  }
+
   private limitar(g: Genes): Genes {
-    const f = this.config.faixas;
     const r = {} as Genes;
-    for (const k of GENES) r[k] = Math.min(f[k][1], Math.max(f[k][0], g[k]));
+    for (const k of this.ativos) {
+      const [a, b] = this.faixa(k);
+      r[k] = Math.min(b, Math.max(a, g[k] ?? (a + b) / 2));
+    }
     return r;
   }
 
   private aleatorio(): Genes {
-    const f = this.config.faixas;
     const r = {} as Genes;
-    for (const k of GENES) r[k] = this.rng.entre(f[k][0], f[k][1]);
+    for (const k of this.ativos) {
+      const [a, b] = this.faixa(k);
+      r[k] = this.rng.entre(a, b);
+    }
     return r;
   }
 
   private variar(g: Genes, fracao: number): Genes {
-    const f = this.config.faixas;
     const r = {} as Genes;
-    for (const k of GENES) r[k] = g[k] + this.rng.gaussiana() * fracao * (f[k][1] - f[k][0]);
+    for (const k of this.ativos) {
+      const [a, b] = this.faixa(k);
+      r[k] = (g[k] ?? (a + b) / 2) + this.rng.gaussiana() * fracao * (b - a);
+    }
     return this.limitar(r);
   }
 
@@ -238,19 +277,19 @@ export class AlgoritmoGenetico {
 
   private cruzar(a: Genes, b: Genes): Genes {
     const r = {} as Genes;
-    for (const k of GENES) {
+    for (const k of this.ativos) {
       const alfa = this.rng.uniforme();
-      r[k] = alfa * a[k] + (1 - alfa) * b[k];
+      r[k] = alfa * (a[k] as number) + (1 - alfa) * (b[k] as number);
     }
     return r;
   }
 
   private mutar(g: Genes): Genes {
-    const f = this.config.faixas;
     const r = { ...g };
-    for (const k of GENES) {
+    for (const k of this.ativos) {
       if (this.rng.uniforme() < this.config.taxaMutacao) {
-        r[k] += this.rng.gaussiana() * this.config.desvioMutacao * (f[k][1] - f[k][0]);
+        const [a, b] = this.faixa(k);
+        r[k] = (r[k] as number) + this.rng.gaussiana() * this.config.desvioMutacao * (b - a);
       }
     }
     return this.limitar(r);
@@ -320,6 +359,7 @@ export function linhasGeracoes(hist: ResultadoGeracao[]): Record<string, unknown
     melhor_kp: r.melhor.genes.kp,
     melhor_ki: r.melhor.genes.ki,
     melhor_kd: r.melhor.genes.kd,
+    melhor_v: r.melhor.genes.v ?? '',
     melhor_tempo_s: r.melhor.tempo,
     melhor_erro_rms: r.melhor.erroRMS,
     melhor_progresso: r.melhor.progresso,
@@ -333,10 +373,30 @@ export function linhasIndividuos(hist: ResultadoGeracao[]): Record<string, unkno
   for (const r of hist) {
     r.populacao.forEach((p, i) =>
       linhas.push({
-        geracao: r.geracao, posicao: i + 1, kp: p.genes.kp, ki: p.genes.ki, kd: p.genes.kd,
+        geracao: r.geracao, posicao: i + 1, kp: p.genes.kp, ki: p.genes.ki, kd: p.genes.kd, v: p.genes.v ?? '',
         aptidao: p.aptidao, tempo_s: p.tempo, erro_rms: p.erroRMS, progresso: p.progresso, motivo: p.motivo, completa: p.completa,
       }),
     );
   }
   return linhas;
+}
+
+/**
+ * Fronteira de Pareto entre tempo de volta e erro RMS (ambos a minimizar), só com
+ * voltas completas: os indivíduos que nenhum outro supera nos dois critérios ao mesmo
+ * tempo. Retorna em ordem crescente de tempo.
+ */
+export function fronteiraPareto<T extends { tempo: number; erroRMS: number; completa: boolean }>(pontos: T[]): T[] {
+  const ordenados = pontos
+    .filter((p) => p.completa && Number.isFinite(p.tempo))
+    .sort((a, b) => a.tempo - b.tempo || a.erroRMS - b.erroRMS);
+  const fronteira: T[] = [];
+  let melhorErro = Infinity;
+  for (const p of ordenados) {
+    if (p.erroRMS < melhorErro - 1e-12) {
+      fronteira.push(p);
+      melhorErro = p.erroRMS;
+    }
+  }
+  return fronteira;
 }
