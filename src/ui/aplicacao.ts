@@ -13,9 +13,12 @@ import { CHAVES_ESTRUTURAIS, LojaParametros, ROTULOS_PARAMETROS, type OrigemMuda
 import { icone, type NomeIcone } from './icones';
 import { aoMudarModo, definirModoAvancado, modoAvancado } from './modo';
 import { ModeloRobo } from './modeloRobo';
+import { MODOS, type ModoFisico } from '../nucleo/modos';
 
 import dificil from '../pistas/dificil.json';
 import dificilB from '../pistas/dificil_b.json';
+import extrema from '../pistas/extrema.json';
+import extremaB from '../pistas/extrema_b.json';
 import facil from '../pistas/facil.json';
 import facilB from '../pistas/facil_b.json';
 import media from '../pistas/media.json';
@@ -56,11 +59,12 @@ export interface Aba {
   quadro?(dt: number): void;
 }
 
-const DEFINICOES_PISTAS = [facil, facilB, media, mediaB, dificil, dificilB, sintonia] as DefinicaoPista[];
+const DEFINICOES_PISTAS = [facil, facilB, media, mediaB, dificil, dificilB, extrema, extremaB, sintonia] as DefinicaoPista[];
 const GRUPOS_PISTAS: [string, string[]][] = [
   ['Fácil', ['facil', 'facil_b']],
   ['Média', ['media', 'media_b']],
   ['Difícil', ['dificil', 'dificil_b']],
+  ['Extrema', ['extrema', 'extrema_b']],
   ['Ajuste', ['sintonia']],
 ];
 const CHAVE_ZN = 'seguidor.zn.v2';
@@ -503,6 +507,33 @@ export class Aplicacao {
     aoMudarModo(marcarModo);
     marcarModo();
 
+    const grupoFisico = document.getElementById('grupo-fisico') as HTMLElement;
+    const marcarFisico = () => {
+      for (const b of grupoFisico.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.fisico === this.loja.valores.modoFisico));
+    };
+    grupoFisico.addEventListener('click', (ev) => {
+      const m = (ev.target as HTMLElement).closest('button')?.dataset.fisico as ModoFisico | undefined;
+      if (!m || m === this.loja.valores.modoFisico) return;
+      this.loja.aplicarModo(m);
+      avisar(`Robô ${MODOS[m].nome.toLowerCase()}: ${MODOS[m].descricao}`, m === 'real' ? 'aviso' : 'info', {
+        chave: 'fisico', acao: { rotulo: 'Desfazer', executar: () => this.loja.desfazer() },
+      });
+    });
+    this.loja.aoMudar(marcarFisico);
+    marcarFisico();
+
+    const palco = document.getElementById('palco') as HTMLElement;
+    const ctrlCamera = el('div', { class: 'controles-camera oculto' });
+    const rotuloZoom = el('span', { class: 'etiqueta destaque' });
+    const btCentro = el('button', { type: 'button', class: 'botao pequeno', title: 'Voltar a ver a pista inteira' }, icone('mapa', 14), 'Recentralizar');
+    btCentro.addEventListener('click', () => this.cena.recentralizar());
+    ctrlCamera.append(rotuloZoom, btCentro);
+    palco.appendChild(ctrlCamera);
+    this.cena.aoMudarZoom = (z) => {
+      ctrlCamera.classList.toggle('oculto', z <= 1.01);
+      rotuloZoom.textContent = `Zoom ${num(z, 1)}x, seguindo o robô`;
+    };
+
     const btConfig = document.getElementById('bt-config') as HTMLElement;
     btConfig.appendChild(icone('engrenagem', 17));
     btConfig.addEventListener('click', () => this.abrirConfiguracoes());
@@ -539,7 +570,7 @@ export class Aplicacao {
     const principal = document.getElementById('principal') as HTMLElement;
     const divisor = document.getElementById('divisor') as HTMLElement;
     const btRecolher = document.getElementById('bt-recolher') as HTMLButtonElement;
-    let largura = 480;
+    let largura = 540;
     let recolhido = false;
     try {
       const salvo = JSON.parse(localStorage.getItem(CHAVE_PAINEL) ?? '{}') as { largura?: number; recolhido?: boolean };
@@ -549,7 +580,7 @@ export class Aplicacao {
       // Padrão.
     }
     const aplicar = () => {
-      largura = Math.max(360, Math.min(760, largura, window.innerWidth - 420));
+      largura = Math.max(380, Math.min(820, largura, window.innerWidth - 420));
       principal.style.setProperty('--largura-painel', `${largura}px`);
       principal.classList.toggle('recolhido', recolhido);
       btRecolher.innerHTML = '';

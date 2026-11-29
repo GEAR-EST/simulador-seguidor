@@ -7,7 +7,7 @@ import { condicaoRouth } from '../nucleo/linear';
 import { VERSAO } from '../nucleo/versao';
 import { PRESETS, ROTULOS_CORES, type CoresRobo } from './aparencia';
 import type { Aplicacao } from './aplicacao';
-import { avisar, botao, criarControle, criarInterruptor, criarSecao, el, formula, num, type Controle } from './componentes';
+import { avisar, botao, confirmar, criarControle, criarInterruptor, criarSecao, el, formula, num, type Controle } from './componentes';
 import { Historico, criarPaginaHistorico } from './abas/historico';
 import { icone, type NomeIcone } from './icones';
 import { definirModoAvancado } from './modo';
@@ -34,9 +34,9 @@ export function criarConfiguracoes(app: Aplicacao, historico: Historico): (pagin
   });
 
   const paginas: Pagina[] = [
+    { id: 'aparencia', titulo: 'Aparência', icone: 'paleta', conteudo: paginaAparencia(app) },
     { id: 'simulacao', titulo: 'Simulação', icone: 'ajustes', conteudo: paginaSimulacao(app) },
     { id: 'robo', titulo: 'Robô', icone: 'robo', conteudo: paginaRobo(app) },
-    { id: 'aparencia', titulo: 'Aparência', icone: 'paleta', conteudo: paginaAparencia(app) },
     { id: 'historico', titulo: 'Histórico', icone: 'historico', conteudo: criarPaginaHistorico(app, historico) },
     { id: 'manual', titulo: 'Manual', icone: 'manual', conteudo: paginaManual() },
     { id: 'sobre', titulo: 'Sobre', icone: 'info', conteudo: paginaSobre() },
@@ -54,7 +54,7 @@ export function criarConfiguracoes(app: Aplicacao, historico: Historico): (pagin
     for (const b of abas.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-selected', String(b.dataset.pagina === id));
     conteudo.scrollTop = 0;
   }
-  mostrar('simulacao');
+  mostrar('aparencia');
 
   return (pagina?: string) => {
     if (pagina) mostrar(pagina);
@@ -326,6 +326,22 @@ function paginaSobre(): HTMLElement {
     el('p', { class: 'texto-apoio' }, 'Simulador educacional de controle PID para um robô seguidor de linha, com sintonia manual, por Ziegler-Nichols e por algoritmo genético. Roda inteiramente no navegador, sem contas e sem rastreamento.'),
     el('p', {}, 'Código-fonte, documentação e créditos: ', link),
     el('p', { class: 'texto-apoio' }, 'Licença MIT. As regras de pista são baseadas em regras usuais de competições de seguidor de linha. Ícones: Lucide (ISC). Equações: KaTeX (MIT). Gráficos 3D: three.js (MIT).'),
+  );
+  const secDados = criarSecao(raiz, 'Dados salvos neste navegador');
+  secDados.append(
+    el('p', { class: 'texto-apoio' }, 'O simulador guarda no navegador os parâmetros, o modo, a aparência do robô, o resultado de Ziegler-Nichols, o histórico de voltas e o tamanho do painel. Nada é enviado para fora.'),
+    botao('Apagar todos os dados salvos', async () => {
+      const ok = await confirmar(
+        'Apagar todos os dados salvos',
+        'Parâmetros, aparência, resultado de Ziegler-Nichols, histórico de voltas e preferências voltam ao padrão. A página será recarregada. Não é possível desfazer.',
+        'Apagar tudo',
+        true,
+      );
+      if (!ok) return;
+      for (const k of Object.keys(localStorage)) if (k.startsWith('seguidor.')) localStorage.removeItem(k);
+      avisar('Dados apagados. Recarregando...', 'sucesso');
+      setTimeout(() => location.reload(), 600);
+    }, 'botao perigo', '', 'lixeira'),
   );
   return raiz;
 }

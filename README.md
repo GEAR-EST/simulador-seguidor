@@ -34,7 +34,11 @@ Fluxo do repositório: Conventional Commits sem coautoria; gitflow com `feature/
 
 ## Como usar
 
-**Cabeçalho:** pista (duas variantes por nível e a reta de ajuste), cor da linha, câmera (de cima, livre ou seguindo o robô), iniciar ou pausar, reiniciar, velocidade da simulação (0,25x a 4x), o que fazer no fim da volta (parar ou repetir), trilha do caminho, modo Básico ou Avançado e a engrenagem.
+**Cabeçalho:** pista (duas variantes por nível e a reta de ajuste), cor da linha, câmera (de cima, livre ou seguindo o robô), iniciar ou pausar, reiniciar, velocidade da simulação (0,25x a 4x), o que fazer no fim da volta (parar ou repetir), trilha do caminho, robô Ideal ou Real, modo Básico ou Avançado e a engrenagem.
+
+**Vista de cima:** a roda do mouse aproxima; com zoom, a câmera acompanha o robô, e o botão Recentralizar volta à pista inteira.
+
+**Robô Ideal ou Real** (independente de Básico e Avançado): o Ideal tem motor rápido (tau_m = 0,05 s), ruído de 1%, atraso d = 1 e rodas até 8 m/s. O Real tem motor mais lento (0,07 s), ruído de 3%, atraso d = 2, zona morta de 0,2 m/s e rodas limitadas a 4 m/s. No Real, ganhos altos demais também falham (o ruído atrapalha o termo D), então existe um ajuste ótimo de verdade.
 
 **Modo Básico (padrão):** mostra só o essencial do PID e do AG. **Modo Avançado:** libera período T, atraso d, saturação, zona morta, ruído, geometria do robô e os parâmetros finos do AG.
 
@@ -42,12 +46,11 @@ Fluxo do repositório: Conventional Commits sem coautoria; gitflow com `feature/
 
 | Aba | Conteúdo |
 | --- | --- |
-| Pilotar | Gráficos de e(t) e das parcelas P, I e D (clique na legenda para esconder uma curva), sensores, métricas da volta, ganhos Kp, Ki, Kd e velocidade base, tempos de volta e CSV da série. |
-| Ziegler-Nichols | Busca automática do ganho crítico (cada ensaio animado, câmera seguindo o robô), modo passo a passo, tabela do segundo método com botão aplicar e aviso quando L < tau_m v. |
-| Algoritmo genético | Execução em segundo plano, robôs na pista (o melhor sólido com anel laranja; azuis completaram a volta, vermelhos não), gerações mostradas em sequência, convergência, dispersão Kp x Kd e CSV. No Básico, a faixa de busca é automática. |
-| Desafios | Volta sem sair, menor tempo (recorde local) e a sequência só P, P + D e PID completo. |
+| Pilotar | Gráficos de e(t) e das parcelas P, I e D (clique na legenda para esconder uma curva), sensores, métricas da volta (incluindo o tempo com motor saturado), ganhos Kp, Ki, Kd e velocidade base (até 8 m/s, com aviso de limite do motor), tempos de todas as tentativas (válidas e inválidas) e CSV da série. |
+| Ziegler-Nichols | Busca automática do ganho crítico (cada ensaio animado, câmera seguindo o robô; Ku vem do ensaio mais perto da oscilação sustentada), modo passo a passo, tabela explicada com botão Aplicar (que vira Aplicado) e aviso quando L < tau_m v. |
+| Algoritmo genético | Cartão de treino com pista, velocidade, robô e estado da busca (nenhuma, ao vivo, concluída ou interrompida); melhor PID em destaque; navegação geração a geração na pista (nada roda sem pedir); gráfico de Pareto com todos os robôs avaliados (tempo x erro RMS, fronteira de Pareto e o melhor por F; clique num ponto para aplicar os ganhos); convergência; velocidade como quarto gene opcional; CSV. No Básico, a faixa de busca é automática. |
 
-**Engrenagem:** Simulação, Robô (com a condição de Routh), Aparência (cinco modelos prontos, cores e peças: 2 ou 4 rodas, barra reta ou curva, ventoinha, haste dupla ou vazada, asas), Histórico de voltas (CSV e apagar), Manual (passo a passo, glossário de siglas e equações) e Sobre (créditos e link do repositório).
+**Engrenagem:** Aparência (cinco modelos prontos, com a Placa azul como padrão; cores e peças: 2 ou 4 rodas, barra reta ou curva, ventoinha, haste dupla ou vazada, asas), Simulação, Robô (com a condição de Routh), Histórico de voltas (CSV e apagar), Manual (passo a passo, glossário de siglas e equações) e Sobre (créditos, link do repositório e opção de apagar todos os dados salvos no navegador).
 
 Toda alteração gera um aviso de confirmação; alterações de parâmetro trazem o botão Desfazer.
 
@@ -58,7 +61,7 @@ Toda alteração gera um aviso de confirmação; alterações de parâmetro traz
 - Barra de 8 sensores a L = 150 mm do eixo (40 a 250 mm), espaçamento de 9,525 mm. Cada sensor mede a fração de um quadrado de 4 mm coberta pela linha de 19 mm, com a borda suavizada por uma gaussiana de 3 mm. Ruído gaussiano ajustável.
 - Erro normalizado `e` em [-1, 1] pela média ponderada dos sensores, positivo com a linha à esquerda. Com a linha perdida, vale +1 ou -1 conforme o último lado visto.
 - PID discreto: `u[k] = Kp e[k] + Ki T soma(e) + Kd (e[k] - e[k-1]) / T`, `vE = v_base - u`, `vD = v_base + u`, com atraso de d amostras, saturação e zona morta opcionais, sem anti-acúmulo do integrador.
-- Padrões: v_base = 1,5 m/s (0,2 a 4 m/s), saturação em 3,5 m/s, Kp = 1,0, Ki = 0, Kd = 0,03 (ponto de partida que completa todas as pistas).
+- Padrões: v_base = 1,5 m/s (0,2 a 8 m/s), robô Ideal (rodas até 8 m/s), Kp = 1,0, Ki = 0, Kd = 0,03 (ponto de partida que completa todas as pistas no modo Ideal).
 - Fim de volta: completa; saída de pista (a carcaça projetada não cobre mais nenhuma parte da linha); contramão (recuo de mais de 30 cm); tempo esgotado. Sem completar, a volta é inválida: em "Repetir" o robô recomeça da largada, em "Parar" a corrida acaba.
 - Linearização: com controle P, `tau_m s^3 + s^2 + K L s + K v = 0`, estável para todo K > 0 se e somente se L > tau_m v (Routh). O ganho crítico do ZN vem da amostragem e do atraso (`src/nucleo/linear.ts`, teste de Jury). `K = 2 Kp / (b W)`, com W a meia largura da barra.
 
@@ -69,7 +72,9 @@ Indivíduo (Kp, Ki, Kd); seleção por torneio de 3, cruzamento aritmético com 
 - volta completa: `F = w_t (t_volta / t_ref) + w_e erro_RMS`, com `w_t = 1 - s`, `w_e = s` e s o controle "rápido ou suave";
 - volta incompleta: `F = 2 + (1 - fração percorrida no sentido certo)`.
 
-Toda volta completa vence qualquer volta incompleta; entre as incompletas vence quem foi mais longe. Andar na contramão encerra a avaliação. A faixa de busca padrão vai de 0 a 3 vezes os ganhos PID de Ziegler-Nichols (ou uma faixa fixa, sem ZN).
+Toda volta completa vence qualquer volta incompleta; entre as incompletas vence quem foi mais longe. Andar na contramão encerra a avaliação. A faixa de busca automática vai de 0 a 5 Ku em Kp, de 0 a 3 vezes o Ki e de 0 a 15 vezes o Kd da linha PID de Ziegler-Nichols (sem ZN, Kp de 0 a 6, Ki de 0 a 20 e Kd de 0 a 0,3). Os ganhos de ZN são medidos numa reta e costumam ser fracos nas curvas, por isso a faixa vai bem além deles.
+
+Com a opção "A velocidade também evolui", a velocidade base vira um quarto gene. O tempo de referência continua sendo o da velocidade escolhida pelo usuário, então um robô mais rápido tem t/t_ref menor que 1, e o AG passa a equilibrar velocidade e precisão. O gráfico de Pareto mostra esse compromisso: a fronteira liga os robôs que nenhum outro supera em tempo e em erro ao mesmo tempo, e o controle "rápido ou suave" escolhe qual ponto dela é o melhor.
 
 ## Pistas
 
@@ -83,6 +88,8 @@ Arquivos em `src/pistas/*.json`, gerados por `scripts/projetar-pistas.ts` e chec
 | Média B | 21,7 m | 3 | grade pequena, S fechados e um laço |
 | Difícil A | 50,8 m | 10 | grade de nove cruzamentos, longas sequências de S, curvas perto do raio mínimo |
 | Difícil B | 46,4 m | 9 | grade de oito cruzamentos, laço, pentes de curvas em U e S |
+| Extrema A | 59,3 m | 10 | grade de nove cruzamentos, S, grampos e chicanes no raio mínimo |
+| Extrema B | 50,7 m | 9 | grade de oito cruzamentos, laço, grampos seguidos e chicanes no raio mínimo |
 | Sintonia | 6 m, aberta | 0 | reta; o robô parte 15 mm ao lado (usada pelo ZN) |
 
 ## Estrutura do código
@@ -105,7 +112,7 @@ Os experimentos E1 a E4 do resumo expandido não fazem parte do site. Eles ficam
 
 ## Testes
 
-`npm test` cobre: as seis pistas e a de sintonia no validador e violações detectadas; reprodutibilidade (simulação e AG); linearização e Routh; ganho crítico finito com T = 5 ms e d = 1; erro normalizado com memória do último lado; aptidão que penaliza volta incompleta e premia o progresso; saída de pista (parar ou recomeçar) e contramão; ganhos padrão completando todas as pistas.
+`npm test` cobre: as oito pistas e a de sintonia no validador e violações detectadas; gene de velocidade, fronteira de Pareto, faixa a partir do ZN, escolha do melhor ensaio do ZN, modos Ideal e Real e medida de saturação; reprodutibilidade (simulação e AG); linearização e Routh; ganho crítico finito com T = 5 ms e d = 1; erro normalizado com memória do último lado; aptidão que penaliza volta incompleta e premia o progresso; saída de pista (parar ou recomeçar) e contramão; ganhos padrão completando todas as pistas.
 
 ## Limitações conhecidas
 
