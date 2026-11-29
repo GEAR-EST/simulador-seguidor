@@ -3,13 +3,15 @@ import type { DefinicaoPista } from '../src/nucleo/pista';
 import { validarPista } from '../src/nucleo/validador';
 import dificil from '../src/pistas/dificil.json';
 import dificil_b from '../src/pistas/dificil_b.json';
+import extrema from '../src/pistas/extrema.json';
+import extrema_b from '../src/pistas/extrema_b.json';
 import facil from '../src/pistas/facil.json';
 import facil_b from '../src/pistas/facil_b.json';
 import media from '../src/pistas/media.json';
 import media_b from '../src/pistas/media_b.json';
 import sintonia from '../src/pistas/sintonia.json';
 
-const pistas = { facil, facil_b, media, media_b, dificil, dificil_b, sintonia } as Record<string, DefinicaoPista>;
+const pistas = { facil, facil_b, media, media_b, dificil, dificil_b, extrema, extrema_b, sintonia } as Record<string, DefinicaoPista>;
 
 describe('Teste 1: as pistas passam no validador de regras', () => {
   for (const [id, def] of Object.entries(pistas)) {
@@ -25,6 +27,7 @@ describe('Teste 1: as pistas passam no validador de regras', () => {
       facil: [6, 13, 1], facil_b: [6, 13, 1],
       media: [17, 30, 2], media_b: [17, 30, 2],
       dificil: [45, 60, 4], dificil_b: [45, 60, 4],
+      extrema: [45, 60, 6], extrema_b: [45, 60, 6],
     };
     for (const [id, [min, max, cruz]] of Object.entries(faixa)) {
       const r = validarPista(pistas[id]);

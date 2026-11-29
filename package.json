@@ -1,7 +1,7 @@
 {
   "name": "simulador-seguidor",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Simulador 3D de robô seguidor de linha com controle PID, sintonia manual, Ziegler-Nichols e algoritmo genético.",
   "license": "MIT",
   "type": "module",

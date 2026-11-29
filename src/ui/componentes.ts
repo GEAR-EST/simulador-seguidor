@@ -256,7 +256,7 @@ export function avisar(texto: string, tipo: TipoAviso = 'info', opcoes: { acao?:
   }
   a.appendChild(botao('', () => a.remove(), 'aviso-fechar', 'Fechar', 'fechar'));
   container.appendChild(a);
-  while (container.children.length > 4) container.firstChild?.remove();
+  while (container.children.length > 3) container.firstChild?.remove();
   // Os avisos ficam num popover para aparecer acima das janelas modais.
   if (container.hasAttribute('popover')) {
     try {

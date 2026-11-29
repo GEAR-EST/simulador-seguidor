@@ -37,21 +37,21 @@ export interface Preset {
 
 export const PRESETS: Preset[] = [
   {
-    id: 'classico',
-    nome: 'Clássico',
-    descricao: 'Placa escura, barra curva azul e ventoinha.',
-    aparencia: {
-      cores: { placa: '#23272e', impresso: '#e9eaec', barra: '#2563eb', pneu: '#1b1d21', aro: '#9aa1ab', led: '#ff3b30', detalhe: '#2563eb' },
-      rodas: 2, barra: 'curva', ventoinha: true, haste: 'dupla', asas: false,
-    },
-  },
-  {
     id: 'placa_azul',
     nome: 'Placa azul',
     descricao: 'Quatro rodas amarelas, hastes brancas e barra vermelha.',
     aparencia: {
       cores: { placa: '#1e40af', impresso: '#f4f4f5', barra: '#dc2626', pneu: '#facc15', aro: '#22d3ee', led: '#ff3b30', detalhe: '#7c3aed' },
       rodas: 4, barra: 'reta', ventoinha: false, haste: 'dupla', asas: false,
+    },
+  },
+  {
+    id: 'classico',
+    nome: 'Clássico',
+    descricao: 'Placa escura, barra curva azul e ventoinha.',
+    aparencia: {
+      cores: { placa: '#23272e', impresso: '#e9eaec', barra: '#2563eb', pneu: '#1b1d21', aro: '#9aa1ab', led: '#ff3b30', detalhe: '#2563eb' },
+      rodas: 2, barra: 'curva', ventoinha: true, haste: 'dupla', asas: false,
     },
   },
   {
@@ -93,7 +93,7 @@ export const ROTULOS_CORES: Record<keyof CoresRobo, string> = {
   detalhe: 'Bateria e detalhes',
 };
 
-const CHAVE = 'seguidor.aparencia.v1';
+const CHAVE = 'seguidor.aparencia.v2';
 
 function dePreset(p: Preset): AparenciaRobo {
   return { preset: p.id, ...structuredClone(p.aparencia) };

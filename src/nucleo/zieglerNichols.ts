@@ -188,9 +188,9 @@ export interface ConfigBusca {
 export const BUSCA_PADRAO: ConfigBusca = {
   kpInicial: 0.1,
   fator: 1.25,
-  kpMaximo: 100,
+  kpMaximo: 200,
   precisao: 0.02,
-  refinamentos: 10,
+  refinamentos: 12,
   semente: 7,
   duracao: DURACAO_ENSAIO,
   analise: {},
@@ -218,6 +218,8 @@ export class BuscaGanhoCritico {
   private alto: Ensaio | null = null;
   private refinos = 0;
   resultado: ResultadoZN | null = null;
+  /** Ensaio escolhido como ganho crítico. */
+  melhorEnsaio: Ensaio | null = null;
 
   constructor(config: Partial<ConfigBusca> = {}) {
     this.config = { ...BUSCA_PADRAO, ...config };
@@ -253,20 +255,23 @@ export class BuscaGanhoCritico {
     if (this.alto) {
       const estreito = this.alto.kp / Math.max(this.baixo, 1e-12) <= 1 + this.config.precisao;
       if (estreito || this.refinos >= this.config.refinamentos) {
-        const a = this.alto;
-        const sustentada = a.classificacao === 'sustentada';
-        // Período: do ensaio de Ku; se ele não tiver período medido, do ensaio mais próximo que tenha.
-        const comPeriodo = [...this.tentativas]
-          .filter((t) => Number.isFinite(t.periodo) && t.picos.length >= 3)
-          .sort((x, y) => Math.abs(Math.log(x.kp / a.kp)) - Math.abs(Math.log(y.kp / a.kp)));
-        const pu = Number.isFinite(a.periodo) ? a.periodo : comPeriodo[0]?.periodo ?? NaN;
+        // Melhor ensaio: o de razão por ciclo mais perto de 1 (oscilação mais próxima de
+        // sustentada), entre os ensaios até o menor ganho que deixou de amortecer.
+        // Ganhos acima dele podem cair num ciclo-limite e não representam o ganho crítico.
+        const limite = this.alto.kp;
+        const candidatos = this.tentativas.filter(
+          (t) => t.kp <= limite + 1e-12 && Number.isFinite(t.razao) && t.razao > 0 && Number.isFinite(t.periodo) && t.picos.length >= 3,
+        );
+        const melhor = candidatos.reduce<Ensaio | null>(
+          (m, t) => (!m || Math.abs(Math.log(t.razao)) < Math.abs(Math.log(m.razao)) ? t : m),
+          null,
+        ) ?? this.alto;
+        this.melhorEnsaio = melhor;
         this.finalizar(
           true,
-          a.kp,
-          pu,
-          sustentada
-            ? 'Oscilação sustentada no menor ganho que deixou de amortecer.'
-            : 'Menor ganho que deixou de amortecer (a oscilação cresce); Ku estimado no limite do intervalo.',
+          melhor.kp,
+          melhor.periodo,
+          `Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude ${Math.round(melhor.razao * 100)}% a cada ciclo).`,
         );
       }
     } else if (this.baixo * this.config.fator > this.config.kpMaximo) {

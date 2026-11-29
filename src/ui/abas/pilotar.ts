@@ -8,6 +8,7 @@ import type { Aba, Aplicacao } from '../aplicacao';
 import {
   avisar, baixarArquivo, botao, criarControle, criarMetricas, criarObservar, criarSecao, el, formula, num, sigla, type Controle,
 } from '../componentes';
+import { icone } from '../icones';
 import { Grafico, criarLegenda } from '../grafico';
 
 export const CLASSE_ORIGEM: Record<string, string> = { manual: 'metodo-manual', 'Ziegler-Nichols': 'metodo-zn', AG: 'metodo-ag' };
@@ -59,10 +60,10 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
   secSens.appendChild(grade);
   const infoErro = el('p', { class: 'controle-ajuda', style: 'margin: 4px 0 8px' });
   secSens.appendChild(infoErro);
-  const [mTempo, mRMS, mPerc, mUltima] = criarMetricas(secSens, ['Tempo (s)', 'Erro RMS', 'Percorrido', 'Última volta']);
+  const [mTempo, mRMS, mPerc, mSat] = criarMetricas(secSens, ['Tempo (s)', 'Erro RMS', 'Percorrido', 'Motor saturado']);
   secSens.appendChild(el('p', { class: 'controle-ajuda', style: 'margin-top: 6px' },
     'Erro ', sigla('RMS', 'Raiz do valor quadrático médio: o tamanho médio do erro, sem sinal.'),
-    ': quanto menor, mais o robô fica em cima da linha. S0 é o sensor da esquerda.'));
+    ': quanto menor, mais o robô fica em cima da linha. Motor saturado: parte do tempo em que uma roda pediu mais velocidade do que o motor entrega. S0 é o sensor da esquerda.'));
 
   // Ganhos
   const desfazer = botao('Desfazer', () => loja.desfazer(), 'botao pequeno', 'Desfazer a última alteração (Ctrl+Z)', 'desfazer');
@@ -87,11 +88,28 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
       obter: () => c().kd, definir: (v) => loja.definirControle('kd', v), padrao: () => PADRAO_CONTROLE.kd,
     }),
     criarControle(secGanhos, {
-      rotulo: 'Velocidade base', unidade: 'm/s', ajuda: 'Velocidade das duas rodas com erro zero. Mais rápido é mais difícil de controlar.',
+      rotulo: 'Velocidade base', unidade: 'm/s', ajuda: 'Velocidade das duas rodas com erro zero. Mais rápido é mais difícil de controlar; o motor tem um limite (veja o aviso abaixo).',
       min: LIMITES.velocidadeBase[0], max: LIMITES.velocidadeBase[1], passo: 0.05, casas: 2,
       obter: () => c().velocidadeBase, definir: (v) => loja.definirControle('velocidadeBase', v), padrao: () => PADRAO_CONTROLE.velocidadeBase,
     }),
   );
+  const avisoMotor = el('div', { class: 'caixa-alerta oculto' });
+  secGanhos.appendChild(avisoMotor);
+  function atualizarMotor() {
+    const c0 = c();
+    const vmax = c0.saturacaoAtiva ? c0.velocidadeMaxima : Infinity;
+    avisoMotor.innerHTML = '';
+    if (c0.velocidadeBase >= vmax) {
+      avisoMotor.className = 'caixa-alerta';
+      avisoMotor.append(icone('aviso', 18), el('div', {}, `A velocidade base (${num(c0.velocidadeBase, 2)} m/s) passa do que o motor aguenta (${num(vmax, 1)} m/s). As rodas ficam saturadas e o robô não consegue fazer curvas.`));
+    } else if (c0.velocidadeBase > 0.8 * vmax) {
+      avisoMotor.className = 'caixa-alerta';
+      avisoMotor.append(icone('aviso', 18), el('div', {}, `Perto do limite do motor (${num(vmax, 1)} m/s): sobra pouca folga para acelerar uma roda nas curvas.`));
+    } else {
+      avisoMotor.className = 'caixa-alerta oculto';
+    }
+  }
+
   const como = criarSecao(raiz, 'Como o PID calcula', [], { recolhivel: false });
   como.append(
     el('p', { class: 'texto-apoio' }, 'A cada período T, o controlador lê o erro e e calcula a correção u (em m/s):'),
@@ -101,11 +119,26 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
     el('p', { class: 'controle-ajuda' }, 'vE e vD são as velocidades das rodas esquerda e direita. Período, atraso, saturação e ruído ficam na engrenagem, no modo avançado.'),
   );
 
-  const secTempos = criarSecao(raiz, 'Tempos de volta', [], { recolhivel: false });
-  const gTempos = new Grafico(secTempos, { altura: 110, rotuloX: 'volta', rotuloY: 's' });
-  const sTempos = gTempos.adicionarSerie('tempo', '#2563eb');
-  const sTemposPontos = gTempos.adicionarSerie('tempo', '#2563eb', { pontos: true });
-  secTempos.appendChild(el('p', { class: 'controle-ajuda' }, 'Use "Repetir em loop" no cabeçalho para acumular voltas.'));
+  const btLimparTempos = botao('Limpar', () => {
+    tentativas = 0;
+    gTempos.limpar();
+    ultimaTexto.textContent = 'Nenhuma volta ainda.';
+    avisar('Tempos de volta apagados.', 'sucesso');
+  }, 'botao pequeno', '', 'lixeira');
+  const secTempos = criarSecao(raiz, 'Tempos de volta', [btLimparTempos], { recolhivel: true });
+  const ultimaTexto = el('p', { class: 'texto-apoio' }, 'Nenhuma volta ainda.');
+  secTempos.appendChild(ultimaTexto);
+  const gTempos = new Grafico(secTempos, { altura: 120, rotuloX: 'tentativa', rotuloY: 's' });
+  const sTempos = gTempos.adicionarSerie('volta completa', '#2563eb');
+  const sTemposPontos = gTempos.adicionarSerie('volta completa', '#2563eb', { pontos: true });
+  const sInvalidas = gTempos.adicionarSerie('volta inválida', '#c0262d', { pontos: true });
+  criarLegenda(secTempos, [
+    { nome: 'volta completa (tempo)', cor: '#2563eb', series: [sTempos, sTemposPontos], grafico: gTempos },
+    { nome: 'volta inválida (tempo até sair)', cor: '#c0262d', series: [sInvalidas], grafico: gTempos },
+  ]);
+  secTempos.appendChild(el('p', { class: 'controle-ajuda' }, 'Cada volta entra aqui, no modo Parar ou Repetir. A lista recomeça ao trocar de pista.'));
+  let tentativas = 0;
+  let pistaTempos = '';
 
   let decimar = 0;
   app.aoAmostrar.add((s: Simulacao) => {
@@ -117,19 +150,30 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
     gPID.adicionarPonto(sD, t.t, t.d);
     gPID.adicionarPonto(sU, t.t, t.u);
   });
-  app.aoReiniciar.add(() => {
+  app.aoReiniciar.add((s) => {
     if (!app.emPilotar) return;
     gErro.limpar();
     gPID.limpar();
-    gTempos.limpar();
-  });
-  app.aoFimVolta.add((r) => {
-    if (!app.emPilotar) return;
-    if (r.completa) {
-      gTempos.adicionarPonto(sTempos, r.numero, r.tempo);
-      gTempos.adicionarPonto(sTemposPontos, r.numero, r.tempo);
+    const id = s?.pista.def.id ?? '';
+    if (id !== pistaTempos) {
+      pistaTempos = id;
+      tentativas = 0;
+      gTempos.limpar();
+      ultimaTexto.textContent = 'Nenhuma volta ainda.';
     }
-    mUltima.definir(r.completa ? `${num(r.tempo, 2)} s` : 'inválida', r.valida ? 'ok' : 'erro');
+  });
+  app.aoFimVolta.add((r, s) => {
+    if (!app.emPilotar) return;
+    tentativas++;
+    if (r.completa) {
+      gTempos.adicionarPonto(sTempos, tentativas, r.tempo);
+      gTempos.adicionarPonto(sTemposPontos, tentativas, r.tempo);
+    } else {
+      gTempos.adicionarPonto(sInvalidas, tentativas, r.duracao);
+    }
+    ultimaTexto.textContent = r.completa
+      ? `Última: ${num(r.tempo, 3)} s na pista ${s.pista.def.nome} (tentativa ${tentativas}).`
+      : `Última: inválida, ${r.motivo === 'saida' ? 'saiu da pista' : r.motivo === 'contramao' ? 'contramão' : 'tempo esgotado'} após ${num(r.duracao, 2)} s (${num(r.progresso * 100, 0)}% da volta).`;
   });
 
   function exportarSerie() {
@@ -152,8 +196,10 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
   loja.aoMudar(() => {
     for (const ct of controles) ct.atualizar();
     atualizarOrigem();
+    atualizarMotor();
   });
   atualizarOrigem();
+  atualizarMotor();
 
   return {
     id: 'pilotar',
@@ -169,6 +215,8 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
         mTempo.definir(num(s.tempoVolta, 2));
         mRMS.definir(num(s.erroRMSAtual, 3));
         mPerc.definir(`${num(s.fracaoVolta * 100, 0)}%`);
+        const sat = s.fracaoSaturada;
+        mSat.definir(`${num(sat * 100, 0)}%`, sat > 0.2 ? 'erro' : sat > 0.05 ? 'aviso' : 'ok');
       }
       gErro.desenhar();
       gPID.desenhar();
