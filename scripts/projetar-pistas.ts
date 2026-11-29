@@ -72,31 +72,56 @@ function ondas(raio: number, ang: number, n: number): Item[] {
   return itens;
 }
 
+const C8 = Math.SQRT2 * (1.3 - 0.5);
+
 const PROJETOS: Projeto[] = [
   {
     id: 'facil',
-    nome: 'Fácil',
-    descricao: 'Cerca de 8 m, retas e curvas largas em U, sem cruzamento.',
+    nome: 'Fácil A',
+    descricao: 'Curvas largas em U e um laço com cruzamento.',
     fechada: true,
     largada: 0.35,
     margem: 0.3,
     itens: [
+      ['R', 1.3],
+      ...laco(0.4, 0.35),
       ['R', '?'],
       ['A', 0.45, 90],
       ['R', 0.6],
       ['A', 0.45, 90],
       ['R', 0.3],
-      ['A', 0.35, 90],
-      ['A', 0.3, -180],
-      ['A', 0.3, 180],
+      ['A', 0.4, 90],
+      ['A', 0.35, -180],
+      ['A', 0.35, 180],
       ['R', '?'],
       ['A', 0.45, 90],
     ],
   },
   {
+    id: 'facil_b',
+    nome: 'Fácil B',
+    descricao: 'Oito com curvas largas e um cruzamento no meio.',
+    fechada: true,
+    largada: 0.3,
+    margem: 0.3,
+    itens: [
+      ['R', C8 / 2],
+      ['A', 0.5, 135],
+      ['R', 1.3],
+      ['R', 1.3],
+      ['A', 0.5, -135],
+      ['R', C8],
+      ['A', 0.5, -135],
+      ['R', 1.3],
+      ['R', 1.3],
+      ['A', 0.5, 135],
+      ['R', C8 / 2],
+    ],
+  },
+  {
     id: 'media',
-    nome: 'Média',
-    descricao: 'Cerca de 20 m, zigue-zague, curvas em S, curvas em U e um cruzamento.',
+    nome: 'Média A',
+    descricao: 'Zigue-zague fechado, sequência de S, curvas em U e dois laços com cruzamento.',
     fechada: true,
     largada: 0.35,
     margem: 0.3,
@@ -106,52 +131,114 @@ const PROJETOS: Projeto[] = [
       ['R', 1.6],
       ['A', 0.4, 90],
       ['R', 0.3],
-      ...zigueZague(0.15, 90, 0.5, 4),
+      ...zigueZague(0.12, 90, 0.45, 4),
       ['R', '?'],
       ['A', 0.4, 90],
       ['R', 0.4],
-      ...ondas(0.25, 120, 4),
+      ...ondas(0.15, 150, 4),
+      ['R', 0.7],
+      ...laco(0.3, 0.25),
       ['R', '?'],
       ['A', 0.4, 90],
       ['R', 0.3],
-      ...pente(0.25, 0.8, 3, 1),
+      ...pente(0.2, 0.8, 3, 1),
       ['R', 1.2],
       ['A', 0.4, 90],
     ],
   },
   {
-    id: 'dificil',
-    nome: 'Difícil',
-    descricao: 'Cerca de 55 m, curvas fechadas perto do raio mínimo, sequências de S e dois cruzamentos.',
+    id: 'media_b',
+    nome: 'Média B',
+    descricao: 'Grade com dois cruzamentos, curvas em S fechadas e um laço.',
     fechada: true,
     largada: 0.35,
     margem: 0.3,
     itens: [
-      ['R', 1.2],
-      ...laco(0.3, 0.25),
+      ['R', 1.6],
+      ...pente(0.25, 1.4, 1, 1),
       ['R', 0.5],
-      ...pente(0.11, 0.7, 7, 1),
-      ['R', 0.5],
-      ...ondas(0.15, 140, 6),
-      ['R', 0.5],
+      ...ondas(0.15, 140, 4),
+      ['R', 0.3],
       ['A', 0.3, 90],
       ['R', 0.4],
-      ...zigueZague(0.1, 110, 0.45, 6),
+      ...pente(0.25, 3.05, 0, 1),
+      ['R', '?'],
+      ['A', 0.3, 90],
       ['R', 0.7],
       ...laco(0.3, 0.25),
       ['R', '?'],
       ['A', 0.3, 90],
-      ['R', 0.4],
-      ...ondas(0.12, 160, 8),
+      ['R', 0.3],
+      ...ondas(0.2, 120, 4),
+      ['R', 0.3],
+      ['A', 0.3, 90],
+    ],
+  },
+  {
+    id: 'dificil',
+    nome: 'Difícil A',
+    descricao: 'Grade de nove cruzamentos, longas sequências de S e curvas perto do raio mínimo.',
+    fechada: true,
+    largada: 0.35,
+    margem: 0.3,
+    itens: [
+      ['R', 1.5],
+      ...pente(0.25, 2.0, 2, 1),
       ['R', 0.5],
-      ...pente(0.11, 0.6, 5, -1),
+      ...ondas(0.12, 160, 8),
+      ['R', 0.4],
+      ['A', 0.3, -90],
+      ['R', 0.3],
+      ...zigueZague(0.1, 110, 0.4, 6),
+      ['R', 0.5],
+      ['A', 0.3, -90],
+      ['R', 0.3],
+      ['A', 0.3, -90],
+      ['R', 1.46],
+      ...pente(0.25, 3.5, 2, 1),
       ['R', '?'],
       ['A', 0.3, 90],
+      ['R', 0.7],
+      ...laco(0.3, 0.25),
+      ['R', '?'],
+      ['A', 0.3, 90],
+      ['R', 0.3],
+      ...ondas(0.15, 150, 8),
+      ['R', 0.3],
+      ...pente(0.11, 0.45, 5, 1),
+      ['R', 0.3],
+      ['A', 0.3, 90],
+    ],
+  },
+  {
+    id: 'dificil_b',
+    nome: 'Difícil B',
+    descricao: 'Grade de oito cruzamentos, laço, pente de curvas em U e trechos de S.',
+    fechada: true,
+    largada: 0.35,
+    margem: 0.3,
+    itens: [
+      ['R', 1.0],
+      ...pente(0.25, 2.0, 3, 1),
+      ['R', 0.3],
+      ['A', 0.3, 90],
+      ['R', 0.2],
+      ...pente(0.25, 2.45, 1, 1),
       ['R', 0.4],
-      ...pente(0.12, 0.9, 9, 1),
-      ['R', 0.5],
-      ...zigueZague(0.12, 100, 0.4, 4),
+      ...zigueZague(0.12, 90, 0.45, 6),
+      ['R', '?'],
+      ['A', 0.3, 90],
+      ['R', 0.7],
+      ...laco(0.3, 0.25),
+      ['R', 0.8],
+      ...pente(0.11, 0.7, 5, -1),
+      ['R', '?'],
+      ['A', 0.3, 90],
+      ['R', 0.3],
+      ...ondas(0.12, 160, 10),
       ['R', 0.4],
+      ...zigueZague(0.12, 90, 0.45, 6),
+      ['R', 0.3],
       ['A', 0.3, 90],
     ],
   },
@@ -182,6 +269,16 @@ function fim(segs: Segmento[]): Pose {
     p = avancarNoSegmento(p, s, len);
   }
   return p;
+}
+
+function imprimirPoses(p: Projeto, segs: Segmento[]): void {
+  let q: Pose = { x: 0, y: 0, theta: 0 };
+  segs.forEach((sg, i) => {
+    const len = sg.tipo === 'reta' ? sg.comprimento : sg.raio * Math.abs((sg.angulo * Math.PI) / 180);
+    q = avancarNoSegmento(q, sg, len);
+    const d = sg.tipo === 'reta' ? `R ${sg.comprimento.toFixed(3)}` : `A ${sg.raio} ${sg.angulo}`;
+    console.log(`   ${String(i).padStart(3)} ${d.padEnd(14)} -> (${q.x.toFixed(3)}, ${q.y.toFixed(3)}) ${((q.theta * 180) / Math.PI).toFixed(0)}`);
+  });
 }
 
 function resolver(p: Projeto): Segmento[] {
@@ -217,6 +314,7 @@ function svg(pista: Pista, def: DefinicaoPista): string {
 <rect width="${w}" height="${h}" fill="#f4f4f2" stroke="#999"/>
 <polyline points="${pts.join(' ')}" fill="none" stroke="#111" stroke-width="${0.019 * esc}"/>
 <circle cx="${(l.x - xmin) * esc}" cy="${(ymax - l.y) * esc}" r="6" fill="#d33"/>
+${validarPista(def).cruzamentos.map((c) => `<circle cx="${(c.x - xmin) * esc}" cy="${(ymax - c.y) * esc}" r="5" fill="none" stroke="#2563eb" stroke-width="2"/>`).join('')}
 </svg>`;
 }
 
@@ -225,6 +323,7 @@ const pastaPrevias = process.argv[2];
 let falhas = 0;
 for (const p of PROJETOS) {
   const segmentos = resolver(p);
+  if (process.env.POSES === p.id) imprimirPoses(p, segmentos);
   const provisoria: DefinicaoPista = {
     id: p.id, nome: p.nome, descricao: p.descricao, fechada: p.fechada,
     inicio: { x: 0, y: 0, angulo: 0 }, segmentos, largada: p.largada,

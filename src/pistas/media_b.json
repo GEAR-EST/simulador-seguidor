@@ -1,0 +1,177 @@
+{
+  "id": "media_b",
+  "nome": "Média B",
+  "descricao": "Grade com dois cruzamentos, curvas em S fechadas e um laço.",
+  "fechada": true,
+  "inicio": {
+    "x": 0.6,
+    "y": 0.3,
+    "angulo": 0
+  },
+  "segmentos": [
+    {
+      "tipo": "reta",
+      "comprimento": 1.6
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -180
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.5
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": 70
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": -140
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": 140
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": -140
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": 70
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.3
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 3.05
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.63564
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.7
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": -270
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.6
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.32763
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.3
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.2,
+      "angulo": 60
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.2,
+      "angulo": -120
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.2,
+      "angulo": 120
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.2,
+      "angulo": -120
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.2,
+      "angulo": 60
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.3
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": 90
+    }
+  ],
+  "largada": 0.35,
+  "placa": {
+    "xmin": 0,
+    "ymin": 0,
+    "xmax": 5.8,
+    "ymax": 4.4
+  }
+}
