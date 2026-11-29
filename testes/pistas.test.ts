@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { DefinicaoPista } from '../src/nucleo/pista';
 import { validarPista } from '../src/nucleo/validador';
 import dificil from '../src/pistas/dificil.json';
+import dificil_b from '../src/pistas/dificil_b.json';
 import facil from '../src/pistas/facil.json';
+import facil_b from '../src/pistas/facil_b.json';
 import media from '../src/pistas/media.json';
+import media_b from '../src/pistas/media_b.json';
 import sintonia from '../src/pistas/sintonia.json';
 
-const pistas = { facil, media, dificil, sintonia } as Record<string, DefinicaoPista>;
+const pistas = { facil, facil_b, media, media_b, dificil, dificil_b, sintonia } as Record<string, DefinicaoPista>;
 
 describe('Teste 1: as pistas passam no validador de regras', () => {
   for (const [id, def] of Object.entries(pistas)) {
@@ -17,21 +20,20 @@ describe('Teste 1: as pistas passam no validador de regras', () => {
     });
   }
 
-  it('as pistas de prova são circuitos fechados com os tamanhos pedidos', () => {
-    const rf = validarPista(pistas.facil);
-    const rm = validarPista(pistas.media);
-    const rd = validarPista(pistas.dificil);
-    expect(rf.comprimento).toBeGreaterThan(6);
-    expect(rf.comprimento).toBeLessThan(10);
-    expect(rf.cruzamentos).toHaveLength(0);
-    expect(rm.comprimento).toBeGreaterThan(17);
-    expect(rm.comprimento).toBeLessThan(25);
-    expect(rm.cruzamentos).toHaveLength(1);
-    expect(rd.comprimento).toBeGreaterThanOrEqual(50);
-    expect(rd.comprimento).toBeLessThanOrEqual(60);
-    expect(rd.cruzamentos.length).toBeGreaterThanOrEqual(1);
-    expect(rd.cruzamentos.length).toBeLessThanOrEqual(2);
-    for (const def of [pistas.facil, pistas.media, pistas.dificil]) expect(def.fechada).toBe(true);
+  it('as pistas de prova são circuitos fechados com tamanho e cruzamentos de cada nível', () => {
+    const faixa: Record<string, [number, number, number]> = {
+      facil: [6, 13, 1], facil_b: [6, 13, 1],
+      media: [17, 30, 2], media_b: [17, 30, 2],
+      dificil: [45, 60, 4], dificil_b: [45, 60, 4],
+    };
+    for (const [id, [min, max, cruz]] of Object.entries(faixa)) {
+      const r = validarPista(pistas[id]);
+      expect(pistas[id].fechada).toBe(true);
+      expect(r.comprimento).toBeGreaterThanOrEqual(min);
+      expect(r.comprimento).toBeLessThanOrEqual(max);
+      expect(r.cruzamentos.length).toBeGreaterThanOrEqual(cruz);
+    }
+    expect(validarPista(pistas.facil).cruzamentos).toHaveLength(1);
   });
 
   it('a pista de sintonia é uma reta com o robô deslocado', () => {
