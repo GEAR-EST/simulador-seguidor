@@ -271,7 +271,7 @@ function fim(segs: Segmento[]): Pose {
   return p;
 }
 
-function imprimirPoses(p: Projeto, segs: Segmento[]): void {
+function imprimirPoses(segs: Segmento[]): void {
   let q: Pose = { x: 0, y: 0, theta: 0 };
   segs.forEach((sg, i) => {
     const len = sg.tipo === 'reta' ? sg.comprimento : sg.raio * Math.abs((sg.angulo * Math.PI) / 180);
@@ -323,7 +323,7 @@ const pastaPrevias = process.argv[2];
 let falhas = 0;
 for (const p of PROJETOS) {
   const segmentos = resolver(p);
-  if (process.env.POSES === p.id) imprimirPoses(p, segmentos);
+  if (process.env.POSES === p.id) imprimirPoses(segmentos);
   const provisoria: DefinicaoPista = {
     id: p.id, nome: p.nome, descricao: p.descricao, fechada: p.fechada,
     inicio: { x: 0, y: 0, angulo: 0 }, segmentos, largada: p.largada,
