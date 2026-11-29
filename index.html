@@ -18,14 +18,12 @@
       </div>
 
       <div class="cabecalho-grupo">
-        <label class="campo-cabecalho">
-          <span>Pista</span>
-          <select id="sel-pista" title="Pista em que o robô corre"></select>
-        </label>
+        <select id="sel-pista" title="Pista em que o robô corre" aria-label="Pista"></select>
         <span id="aviso-pista" class="aviso-pista oculto"></span>
+        <span class="campo-cabecalho">Linha</span>
         <div class="segmentado" role="group" aria-label="Cor da linha" id="grupo-tema">
-          <button type="button" data-tema="claro" title="Linha preta em fundo claro">Linha preta</button>
-          <button type="button" data-tema="escuro" title="Linha branca em fundo preto">Linha branca</button>
+          <button type="button" data-tema="claro" title="Linha preta em fundo claro">Preta</button>
+          <button type="button" data-tema="escuro" title="Linha branca em fundo preto">Branca</button>
         </div>
       </div>
 
@@ -53,8 +51,8 @@
         <label class="campo-cabecalho" title="O que fazer quando a volta termina (completa, saída de pista ou contramão)">
           <span class="medidor" id="ic-fim"></span>
           <select id="sel-fim" aria-label="Ao fim da volta">
-            <option value="parar">Parar no fim</option>
-            <option value="repetir">Repetir em loop</option>
+            <option value="parar">Parar</option>
+            <option value="repetir">Repetir</option>
           </select>
         </label>
         <button type="button" class="botao icone-so alternar" id="bt-trilha" aria-pressed="true" title="Mostrar o caminho percorrido"></button>
@@ -83,7 +81,7 @@
       </aside>
     </main>
 
-    <div class="avisos" id="avisos" aria-live="polite"></div>
+    <div class="avisos" id="avisos" aria-live="polite" popover="manual"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

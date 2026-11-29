@@ -245,7 +245,7 @@ export function avisar(texto: string, tipo: TipoAviso = 'info', opcoes: { acao?:
   const container = document.getElementById('avisos');
   if (!container) return;
   if (opcoes.chave) container.querySelector(`[data-chave="${opcoes.chave}"]`)?.remove();
-  const a = el('div', { class: `aviso ${t}`, role: t === 'erro' ? 'alert' : 'status' }, icone(ICONE_AVISO[t], 17), el('span', { class: 'aviso-texto' }, texto));
+  const a = el('div', { class: `aviso t-${t}`, role: t === 'erro' ? 'alert' : 'status' }, icone(ICONE_AVISO[t], 17), el('span', { class: 'aviso-texto' }, texto));
   if (opcoes.chave) a.dataset.chave = opcoes.chave;
   if (opcoes.acao) {
     const acao = opcoes.acao;
@@ -257,6 +257,15 @@ export function avisar(texto: string, tipo: TipoAviso = 'info', opcoes: { acao?:
   a.appendChild(botao('', () => a.remove(), 'aviso-fechar', 'Fechar', 'fechar'));
   container.appendChild(a);
   while (container.children.length > 4) container.firstChild?.remove();
+  // Os avisos ficam num popover para aparecer acima das janelas modais.
+  if (container.hasAttribute('popover')) {
+    try {
+      if (container.matches(':popover-open')) container.hidePopover();
+      container.showPopover();
+    } catch {
+      // Navegador sem suporte a popover: o aviso continua no fluxo normal.
+    }
+  }
   setTimeout(() => {
     a.classList.add('saindo');
     setTimeout(() => a.remove(), 300);
