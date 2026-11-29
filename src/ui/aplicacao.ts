@@ -299,9 +299,20 @@ export class Aplicacao {
     this.avisoParametro = window.setTimeout(() => {
       this.avisoParametro = null;
       const reinicia = chave !== null && CHAVES_ESTRUTURAIS.has(chave);
-      const texto = chave === 'estrutura' ? 'Parâmetros padrão restaurados.' : `${ROTULOS_PARAMETROS[chave ?? ''] ?? 'Parâmetro'} alterado${reinicia ? '; a simulação recomeçou' : ''}.`;
+      const texto = chave === 'estrutura' ? 'Parâmetros padrão restaurados.' : `${ROTULOS_PARAMETROS[chave ?? ''] ?? 'Parâmetro'} ${this.descreverValor(chave)}${reinicia ? '; a simulação recomeçou' : ''}.`;
       avisar(texto, 'sucesso', { chave: 'parametro', acao: { rotulo: 'Desfazer', executar: () => this.loja.desfazer() } });
     }, 700);
+  }
+
+  private descreverValor(chave: string | null): string {
+    if (!chave) return 'alterado';
+    const v = this.loja.valores;
+    const bruto = (v.controle as unknown as Record<string, unknown>)[chave] ?? (v.robo as unknown as Record<string, unknown>)[chave];
+    if (typeof bruto === 'boolean') return bruto ? 'ligado' : 'desligado';
+    if (typeof bruto !== 'number') return 'alterado';
+    const escala = ['periodo', 'distanciaSensores', 'distanciaRodas', 'diametroRoda', 'espacamentoSensores', 'areaSensor', 'suavizacaoSensor'].includes(chave) ? 1000 : chave === 'ruidoSensor' ? 100 : 1;
+    const unidade = escala === 1000 ? (chave === 'periodo' ? ' ms' : ' mm') : escala === 100 ? '%' : '';
+    return `alterado para ${num(bruto * escala, Number.isInteger(bruto * escala) ? 0 : 3)}${unidade}`;
   }
 
   iniciar(): void {
@@ -413,7 +424,8 @@ export class Aplicacao {
     const aviso = document.getElementById('aviso-pista') as HTMLElement;
     aviso.classList.toggle('oculto', !trava);
     aviso.innerHTML = '';
-    if (trava) aviso.append(icone('cadeado', 14), trava);
+    aviso.title = trava ? `Pista travada: ${trava}. Volte à aba Pilotar para escolher outra.` : '';
+    if (trava) aviso.append(icone('cadeado', 15));
     for (const f of this.aoMudarEstado) f();
   }
 
@@ -444,8 +456,8 @@ export class Aplicacao {
     const grupoCamera = document.getElementById('grupo-camera') as HTMLElement;
     const icones: Record<ModoCamera, [NomeIcone, string]> = { topo: ['mapa', 'Cima'], livre: ['camera', 'Livre'], seguir: ['video', 'Seguir'] };
     for (const b of grupoCamera.querySelectorAll<HTMLButtonElement>('button')) {
-      const [ic, txt] = icones[b.dataset.camera as ModoCamera];
-      b.append(icone(ic, 15), txt);
+      const [ic] = icones[b.dataset.camera as ModoCamera];
+      b.append(icone(ic, 16));
     }
     grupoCamera.addEventListener('click', (ev) => {
       const m = (ev.target as HTMLElement).closest('button')?.dataset.camera as ModoCamera | undefined;
@@ -527,7 +539,7 @@ export class Aplicacao {
     const principal = document.getElementById('principal') as HTMLElement;
     const divisor = document.getElementById('divisor') as HTMLElement;
     const btRecolher = document.getElementById('bt-recolher') as HTMLButtonElement;
-    let largura = 460;
+    let largura = 480;
     let recolhido = false;
     try {
       const salvo = JSON.parse(localStorage.getItem(CHAVE_PAINEL) ?? '{}') as { largura?: number; recolhido?: boolean };
