@@ -7,6 +7,7 @@ import {
   type ParametrosControle,
   type ParametrosRobo,
 } from '../nucleo/parametros';
+import { MODOS, type ModoFisico } from '../nucleo/modos';
 
 export type OrigemGanhos = 'manual' | 'Ziegler-Nichols' | 'AG';
 export type OrigemMudanca = 'usuario' | 'desfazer' | 'sistema';
@@ -15,12 +16,14 @@ export interface Parametros {
   robo: ParametrosRobo;
   controle: ParametrosControle;
   origem: OrigemGanhos;
+  /** Robô ideal ou "real" (motor mais lento, ruído, atraso, zona morta). */
+  modoFisico: ModoFisico;
 }
 
 /** Parâmetros que exigem reiniciar a simulação (mudam a estrutura do modelo). */
 export const CHAVES_ESTRUTURAIS = new Set<string>([
   'periodo', 'atraso', 'distanciaRodas', 'diametroRoda', 'distanciaSensores', 'espacamentoSensores', 'areaSensor',
-  'suavizacaoSensor', 'tauMotor',
+  'suavizacaoSensor', 'tauMotor', 'modoFisico',
 ]);
 
 /** Nomes legíveis usados nos avisos de alteração. */
@@ -30,7 +33,7 @@ export const ROTULOS_PARAMETROS: Record<string, string> = {
   zonaMortaAtiva: 'Zona morta', velocidadeMinima: 'Velocidade mínima de roda', ruidoSensor: 'Ruído dos sensores',
   limiarLinha: 'Limiar de linha perdida', distanciaSensores: 'Distância dos sensores L', distanciaRodas: 'Distância entre rodas b',
   diametroRoda: 'Diâmetro da roda', espacamentoSensores: 'Espaçamento entre sensores', areaSensor: 'Área de leitura',
-  suavizacaoSensor: 'Suavização da leitura', tauMotor: 'Constante de tempo do motor',
+  suavizacaoSensor: 'Suavização da leitura', tauMotor: 'Constante de tempo do motor', modoFisico: 'Modo de simulação',
 };
 
 type Ouvinte = (chave: string | null, origem: OrigemMudanca) => void;
@@ -49,7 +52,7 @@ export class LojaParametros {
   }
 
   private carregar(): Parametros {
-    const padrao: Parametros = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual' };
+    const padrao: Parametros = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual', modoFisico: 'ideal' };
     try {
       const bruto = localStorage.getItem(CHAVE_ARMAZENAMENTO);
       if (!bruto) return padrao;
@@ -58,6 +61,7 @@ export class LojaParametros {
         robo: { ...PADRAO_ROBO, ...p.robo },
         controle: { ...PADRAO_CONTROLE, ...p.controle },
         origem: p.origem ?? 'manual',
+        modoFisico: p.modoFisico ?? 'ideal',
       };
     } catch {
       return padrao;
@@ -82,7 +86,7 @@ export class LojaParametros {
   }
 
   private copia(): Parametros {
-    return { robo: { ...this.valores.robo }, controle: { ...this.valores.controle }, origem: this.valores.origem };
+    return { robo: { ...this.valores.robo }, controle: { ...this.valores.controle }, origem: this.valores.origem, modoFisico: this.valores.modoFisico };
   }
 
   /** Guarda o estado atual na pilha de desfazer. Mudanças seguidas na mesma chave viram um passo só. */
@@ -126,13 +130,26 @@ export class LojaParametros {
     this.notificar('ganhos', silencioso ? 'sistema' : 'usuario');
   }
 
+  /** Aplica os valores do modo ideal ou real (motor, ruído, atraso, zona morta e saturação). */
+  aplicarModo(modo: ModoFisico): void {
+    if (modo === this.valores.modoFisico) return;
+    this.pilha.push(this.copia());
+    this.ultimaChave = null;
+    const m = MODOS[modo];
+    Object.assign(this.valores.robo, m.robo);
+    Object.assign(this.valores.controle, m.controle);
+    this.valores.modoFisico = modo;
+    this.notificar('modoFisico', 'sistema');
+  }
+
   desfazer(): void {
     const anterior = this.pilha.pop();
     if (!anterior) return;
     const estrutural =
       Object.keys(anterior.robo).some((k) => anterior.robo[k as keyof ParametrosRobo] !== this.valores.robo[k as keyof ParametrosRobo]) ||
       anterior.controle.periodo !== this.valores.controle.periodo ||
-      anterior.controle.atraso !== this.valores.controle.atraso;
+      anterior.controle.atraso !== this.valores.controle.atraso ||
+      anterior.modoFisico !== this.valores.modoFisico;
     this.valores = anterior;
     this.ultimaChave = null;
     this.notificar(estrutural ? 'estrutura' : null, 'desfazer');
@@ -141,7 +158,7 @@ export class LojaParametros {
   restaurarPadroes(): void {
     this.pilha.push(this.copia());
     this.ultimaChave = null;
-    this.valores = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual' };
+    this.valores = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual', modoFisico: 'ideal' };
     this.notificar('estrutura', 'usuario');
   }
 }
