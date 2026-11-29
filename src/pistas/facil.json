@@ -1,0 +1,66 @@
+{
+  "id": "facil",
+  "nome": "Fácil",
+  "descricao": "Cerca de 8 m, retas e curvas largas em U, sem cruzamento.",
+  "fechada": true,
+  "inicio": {
+    "x": 0.75,
+    "y": 0.3,
+    "angulo": 0
+  },
+  "segmentos": [
+    {
+      "tipo": "reta",
+      "comprimento": 1.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.45,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.6
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.45,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.3
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.35,
+      "angulo": 90
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": -180
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": 180
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.7
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.45,
+      "angulo": 90
+    }
+  ],
+  "largada": 0.35,
+  "placa": {
+    "xmin": 0,
+    "ymin": 0,
+    "xmax": 2.9,
+    "ymax": 2.1
+  }
+}

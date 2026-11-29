@@ -1,0 +1,134 @@
+/**
+ * Estado dos parâmetros editáveis, com desfazer e restauração dos padrões.
+ */
+import {
+  PADRAO_CONTROLE,
+  PADRAO_ROBO,
+  type ParametrosControle,
+  type ParametrosRobo,
+} from '../nucleo/parametros';
+
+export type OrigemGanhos = 'manual' | 'Ziegler-Nichols' | 'AG';
+
+export interface Parametros {
+  robo: ParametrosRobo;
+  controle: ParametrosControle;
+  origem: OrigemGanhos;
+}
+
+/** Parâmetros que exigem reiniciar a simulação (mudam a estrutura do modelo). */
+export const CHAVES_ESTRUTURAIS = new Set<string>([
+  'periodo', 'atraso', 'distanciaRodas', 'diametroRoda', 'distanciaSensores', 'espacamentoSensores', 'areaSensor', 'suavizacaoSensor', 'tauMotor',
+]);
+
+type Ouvinte = (chave: string | null) => void;
+
+const CHAVE_ARMAZENAMENTO = 'seguidor.parametros.v1';
+
+export class LojaParametros {
+  valores: Parametros;
+  private pilha: Parametros[] = [];
+  private ultimaChave: string | null = null;
+  private ultimoInstante = 0;
+  private readonly ouvintes: Ouvinte[] = [];
+
+  constructor() {
+    this.valores = this.carregar();
+  }
+
+  private carregar(): Parametros {
+    const padrao: Parametros = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual' };
+    try {
+      const bruto = localStorage.getItem(CHAVE_ARMAZENAMENTO);
+      if (!bruto) return padrao;
+      const p = JSON.parse(bruto) as Partial<Parametros>;
+      return {
+        robo: { ...PADRAO_ROBO, ...p.robo },
+        controle: { ...PADRAO_CONTROLE, ...p.controle },
+        origem: p.origem ?? 'manual',
+      };
+    } catch {
+      return padrao;
+    }
+  }
+
+  private salvar(): void {
+    try {
+      localStorage.setItem(CHAVE_ARMAZENAMENTO, JSON.stringify(this.valores));
+    } catch {
+      // Armazenamento indisponível: segue sem salvar.
+    }
+  }
+
+  aoMudar(f: Ouvinte): void {
+    this.ouvintes.push(f);
+  }
+
+  private notificar(chave: string | null): void {
+    this.salvar();
+    for (const f of this.ouvintes) f(chave);
+  }
+
+  private copia(): Parametros {
+    return { robo: { ...this.valores.robo }, controle: { ...this.valores.controle }, origem: this.valores.origem };
+  }
+
+  /** Guarda o estado atual na pilha de desfazer. Mudanças seguidas na mesma chave viram um passo só. */
+  private empilhar(chave: string): void {
+    const agora = performance.now();
+    if (chave === this.ultimaChave && agora - this.ultimoInstante < 1200) {
+      this.ultimoInstante = agora;
+      return;
+    }
+    this.pilha.push(this.copia());
+    if (this.pilha.length > 200) this.pilha.shift();
+    this.ultimaChave = chave;
+    this.ultimoInstante = agora;
+  }
+
+  get podeDesfazer(): boolean {
+    return this.pilha.length > 0;
+  }
+
+  definirRobo<K extends keyof ParametrosRobo>(chave: K, valor: ParametrosRobo[K]): void {
+    if (this.valores.robo[chave] === valor) return;
+    this.empilhar(chave);
+    this.valores.robo[chave] = valor;
+    this.notificar(chave);
+  }
+
+  definirControle<K extends keyof ParametrosControle>(chave: K, valor: ParametrosControle[K]): void {
+    if (this.valores.controle[chave] === valor) return;
+    this.empilhar(chave);
+    this.valores.controle[chave] = valor;
+    if (chave === 'kp' || chave === 'ki' || chave === 'kd') this.valores.origem = 'manual';
+    this.notificar(chave);
+  }
+
+  /** Aplica ganhos vindos de um método de sintonia. */
+  aplicarGanhos(g: { kp: number; ki: number; kd: number }, origem: OrigemGanhos): void {
+    this.pilha.push(this.copia());
+    this.ultimaChave = null;
+    Object.assign(this.valores.controle, { kp: g.kp, ki: g.ki, kd: g.kd });
+    this.valores.origem = origem;
+    this.notificar('ganhos');
+  }
+
+  desfazer(): void {
+    const anterior = this.pilha.pop();
+    if (!anterior) return;
+    const estrutural = Object.keys(anterior.robo).some(
+      (k) => anterior.robo[k as keyof ParametrosRobo] !== this.valores.robo[k as keyof ParametrosRobo],
+    ) || anterior.controle.periodo !== this.valores.controle.periodo || anterior.controle.atraso !== this.valores.controle.atraso;
+    this.valores = anterior;
+    this.ultimaChave = null;
+    this.notificar(estrutural ? 'estrutura' : null);
+  }
+
+  restaurarPadroes(): void {
+    this.pilha.push(this.copia());
+    this.ultimaChave = null;
+    this.valores = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual' };
+    this.notificar('estrutura');
+  }
+}
