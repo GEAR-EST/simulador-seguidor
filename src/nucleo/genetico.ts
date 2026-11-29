@@ -1,0 +1,338 @@
+/**
+ * Algoritmo genético para sintonia do PID.
+ *
+ * Indivíduo: (Kp, Ki, Kd). Aptidão (menor é melhor):
+ *   F = w_t (t_volta / t_ref) + w_e erro_RMS + penalidade * saídas
+ * Volta incompleta dentro do tempo limite recebe a aptidão máxima.
+ *
+ * Operadores: seleção por torneio de 3, cruzamento por mistura aritmética
+ * (alfa aleatório em [0, 1] por gene), mutação gaussiana com desvio
+ * proporcional à faixa do gene e elitismo.
+ */
+import { Aleatorio, derivarSemente } from './aleatorio';
+import type { ParametrosControle, ParametrosRobo } from './parametros';
+import type { Pista } from './pista';
+import { Simulacao, tempoReferencia, type OpcoesSimulacao, type ResultadoVolta } from './simulacao';
+
+export interface Genes {
+  kp: number;
+  ki: number;
+  kd: number;
+}
+
+export const GENES: (keyof Genes)[] = ['kp', 'ki', 'kd'];
+
+export type Faixas = Record<keyof Genes, [number, number]>;
+
+/** Aptidão atribuída a voltas incompletas. */
+export const APTIDAO_MAXIMA = 1000;
+
+/** Faixa padrão, usada quando não há resultado de Ziegler-Nichols. */
+export const FAIXAS_PADRAO: Faixas = { kp: [0, 3], ki: [0, 10], kd: [0, 0.1] };
+
+export interface ConfigAG {
+  populacao: number;
+  geracoes: number;
+  /** Probabilidade de mutação de cada gene. */
+  taxaMutacao: number;
+  /** Desvio da mutação como fração da largura da faixa do gene. */
+  desvioMutacao: number;
+  elites: number;
+  /** Para após este número de gerações sem melhora do melhor indivíduo. */
+  paciencia: number;
+  semente: number;
+  faixas: Faixas;
+  /** Ganhos usados para semear a população inicial (vazio: população aleatória). */
+  sementesIniciais: Genes[];
+  /** Peso do tempo de volta, w_t. */
+  pesoTempo: number;
+  /** Peso do erro RMS, w_e. */
+  pesoErro: number;
+  /** Penalidade por saída de pista. */
+  penalidade: number;
+  /** Tempo limite da volta como múltiplo de t_ref. */
+  fatorTempoLimite: number;
+  /** Saídas a partir das quais a avaliação é encerrada como volta incompleta. */
+  maxSaidas: number;
+}
+
+export const CONFIG_AG_PADRAO: ConfigAG = {
+  populacao: 20,
+  geracoes: 30,
+  taxaMutacao: 0.2,
+  desvioMutacao: 0.1,
+  elites: 2,
+  paciencia: 8,
+  semente: 1,
+  faixas: FAIXAS_PADRAO,
+  sementesIniciais: [],
+  pesoTempo: 0.5,
+  pesoErro: 0.5,
+  penalidade: 1,
+  fatorTempoLimite: 3,
+  maxSaidas: 5,
+};
+
+/** Pesos a partir do controle "rápido <-> suave" (0 = só tempo, 1 = só erro). */
+export function pesosDeSuavidade(lambda: number): { pesoTempo: number; pesoErro: number } {
+  const l = Math.min(1, Math.max(0, lambda));
+  return { pesoTempo: 1 - l, pesoErro: l };
+}
+
+/** Faixa de busca sugerida a partir de ganhos de referência: de 0 a 3 vezes cada ganho. */
+export function faixasDeReferencia(g: Genes): Faixas {
+  const f = (v: number, padrao: [number, number]): [number, number] => (v > 0 ? [0, 3 * v] : padrao);
+  return { kp: f(g.kp, FAIXAS_PADRAO.kp), ki: f(g.ki, FAIXAS_PADRAO.ki), kd: f(g.kd, FAIXAS_PADRAO.kd) };
+}
+
+export interface Avaliacao {
+  genes: Genes;
+  aptidao: number;
+  tempo: number;
+  erroRMS: number;
+  saidas: number;
+  completa: boolean;
+}
+
+export interface ResultadoGeracao {
+  geracao: number;
+  avaliados: number;
+  melhor: Avaliacao;
+  /** Média da aptidão entre as voltas completas (NaN se nenhuma completou). */
+  mediaCompletas: number;
+  /** Média da aptidão de toda a população, incluindo a aptidão máxima. */
+  mediaGeral: number;
+  completas: number;
+  /** População ordenada da melhor para a pior aptidão. */
+  populacao: Avaliacao[];
+  geracoesSemMelhora: number;
+}
+
+/** Opções de simulação usadas na avaliação (as mesmas na tela e no Worker). */
+export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: ParametrosControle): Partial<OpcoesSimulacao> {
+  return {
+    semente: derivarSemente(config.semente, 7919),
+    tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, controle),
+    reposicionarAoSair: true,
+    maxSaidas: config.maxSaidas,
+    aoFimDaVolta: 'parar',
+    registrarSerie: false,
+  };
+}
+
+export function criarSimulacaoAvaliacao(
+  config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
+): Simulacao {
+  return new Simulacao(pista, robo, { ...controle, ...g }, opcoesAvaliacao(config, pista, controle));
+}
+
+export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG, 'pesoTempo' | 'pesoErro' | 'penalidade'>): number {
+  if (!r.completa) return APTIDAO_MAXIMA;
+  return config.pesoTempo * (r.tempo / tRef) + config.pesoErro * r.erroRMS + config.penalidade * r.saidas;
+}
+
+/** Avalia um indivíduo: simula uma volta e calcula a aptidão. */
+export function avaliar(
+  config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
+): Avaliacao {
+  const sim = criarSimulacaoAvaliacao(config, pista, robo, controle, g);
+  const tRef = tempoReferencia(pista, controle);
+  sim.executarAteFim(config.fatorTempoLimite * tRef + 5);
+  if (sim.emAndamento) sim.encerrar();
+  const r = sim.resultados[sim.resultados.length - 1];
+  return {
+    genes: { ...g },
+    aptidao: aptidaoDe(r, tRef, config),
+    tempo: r.tempo,
+    erroRMS: r.erroRMS,
+    saidas: r.saidas,
+    completa: r.completa,
+  };
+}
+
+export class AlgoritmoGenetico {
+  readonly config: ConfigAG;
+  private readonly pista: Pista;
+  private readonly robo: ParametrosRobo;
+  private readonly controle: ParametrosControle;
+  private readonly rng: Aleatorio;
+  private populacao: Avaliacao[] = [];
+  geracao = -1;
+  avaliados = 0;
+  private melhorAptidao = Infinity;
+  private semMelhora = 0;
+  readonly historico: ResultadoGeracao[] = [];
+  /** Chamado após cada avaliação, com o total de indivíduos avaliados. */
+  aoAvaliar: ((n: number) => void) | null = null;
+
+  constructor(config: Partial<ConfigAG>, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle) {
+    this.config = { ...CONFIG_AG_PADRAO, ...config };
+    this.config.elites = Math.min(this.config.elites, this.config.populacao - 1);
+    this.pista = pista;
+    this.robo = robo;
+    this.controle = controle;
+    this.rng = new Aleatorio(this.config.semente);
+  }
+
+  get terminou(): boolean {
+    return (
+      this.geracao >= this.config.geracoes ||
+      (this.geracao >= 0 && this.semMelhora >= this.config.paciencia)
+    );
+  }
+
+  private limitar(g: Genes): Genes {
+    const f = this.config.faixas;
+    const r = {} as Genes;
+    for (const k of GENES) r[k] = Math.min(f[k][1], Math.max(f[k][0], g[k]));
+    return r;
+  }
+
+  private aleatorio(): Genes {
+    const f = this.config.faixas;
+    const r = {} as Genes;
+    for (const k of GENES) r[k] = this.rng.entre(f[k][0], f[k][1]);
+    return r;
+  }
+
+  private variar(g: Genes, fracao: number): Genes {
+    const f = this.config.faixas;
+    const r = {} as Genes;
+    for (const k of GENES) r[k] = g[k] + this.rng.gaussiana() * fracao * (f[k][1] - f[k][0]);
+    return this.limitar(r);
+  }
+
+  private avaliarGenes(g: Genes): Avaliacao {
+    const a = avaliar(this.config, this.pista, this.robo, this.controle, g);
+    this.avaliados++;
+    this.aoAvaliar?.(this.avaliados);
+    return a;
+  }
+
+  /** População inicial: aleatória ou semeada com ganhos de referência e variações deles. */
+  private inicial(): Genes[] {
+    const n = this.config.populacao;
+    const lista: Genes[] = [];
+    const sementes = this.config.sementesIniciais.map((g) => this.limitar(g));
+    if (sementes.length > 0) {
+      for (const s of sementes) if (lista.length < n) lista.push(s);
+      // Metade da população vem das sementes com variações; o resto é aleatório.
+      let k = 0;
+      while (lista.length < Math.ceil(n / 2)) lista.push(this.variar(sementes[k++ % sementes.length], 0.1));
+    }
+    while (lista.length < n) lista.push(this.aleatorio());
+    return lista;
+  }
+
+  private torneio(): Avaliacao {
+    let melhor: Avaliacao | null = null;
+    for (let k = 0; k < 3; k++) {
+      const c = this.populacao[this.rng.inteiro(this.populacao.length)];
+      if (!melhor || c.aptidao < melhor.aptidao) melhor = c;
+    }
+    return melhor as Avaliacao;
+  }
+
+  private cruzar(a: Genes, b: Genes): Genes {
+    const r = {} as Genes;
+    for (const k of GENES) {
+      const alfa = this.rng.uniforme();
+      r[k] = alfa * a[k] + (1 - alfa) * b[k];
+    }
+    return r;
+  }
+
+  private mutar(g: Genes): Genes {
+    const f = this.config.faixas;
+    const r = { ...g };
+    for (const k of GENES) {
+      if (this.rng.uniforme() < this.config.taxaMutacao) {
+        r[k] += this.rng.gaussiana() * this.config.desvioMutacao * (f[k][1] - f[k][0]);
+      }
+    }
+    return this.limitar(r);
+  }
+
+  /** Avança uma geração (a primeira chamada avalia a população inicial). */
+  passo(): ResultadoGeracao | null {
+    if (this.terminou) return null;
+    let genes: Genes[];
+    let herdados: Avaliacao[] = [];
+    if (this.geracao < 0) {
+      genes = this.inicial();
+    } else {
+      // Elitismo: os melhores passam sem reavaliação (a aptidão é determinística).
+      herdados = this.populacao.slice(0, this.config.elites);
+      genes = [];
+      while (herdados.length + genes.length < this.config.populacao) {
+        genes.push(this.mutar(this.cruzar(this.torneio().genes, this.torneio().genes)));
+      }
+    }
+    const novos = genes.map((g) => this.avaliarGenes(g));
+    this.populacao = [...herdados, ...novos].sort((a, b) => a.aptidao - b.aptidao);
+    this.geracao++;
+
+    const melhor = this.populacao[0];
+    if (melhor.aptidao < this.melhorAptidao - 1e-12) {
+      this.melhorAptidao = melhor.aptidao;
+      this.semMelhora = 0;
+    } else {
+      this.semMelhora++;
+    }
+    const completas = this.populacao.filter((p) => p.completa);
+    const r: ResultadoGeracao = {
+      geracao: this.geracao,
+      avaliados: this.avaliados,
+      melhor,
+      mediaCompletas: completas.length ? completas.reduce((s, p) => s + p.aptidao, 0) / completas.length : NaN,
+      mediaGeral: this.populacao.reduce((s, p) => s + p.aptidao, 0) / this.populacao.length,
+      completas: completas.length,
+      populacao: this.populacao.map((p) => ({ ...p, genes: { ...p.genes } })),
+      geracoesSemMelhora: this.semMelhora,
+    };
+    this.historico.push(r);
+    return r;
+  }
+
+  /** Executa até o fim e retorna o histórico de gerações. */
+  executar(aoGeracao?: (r: ResultadoGeracao) => void): ResultadoGeracao[] {
+    let r = this.passo();
+    while (r) {
+      aoGeracao?.(r);
+      r = this.passo();
+    }
+    return this.historico;
+  }
+}
+
+/** Linhas de CSV com o resumo de cada geração. */
+export function linhasGeracoes(hist: ResultadoGeracao[]): Record<string, unknown>[] {
+  return hist.map((r) => ({
+    geracao: r.geracao,
+    avaliados: r.avaliados,
+    melhor_aptidao: r.melhor.aptidao,
+    media_aptidao_completas: r.mediaCompletas,
+    media_aptidao_geral: r.mediaGeral,
+    voltas_completas: r.completas,
+    melhor_kp: r.melhor.genes.kp,
+    melhor_ki: r.melhor.genes.ki,
+    melhor_kd: r.melhor.genes.kd,
+    melhor_tempo_s: r.melhor.tempo,
+    melhor_erro_rms: r.melhor.erroRMS,
+    melhor_saidas: r.melhor.saidas,
+  }));
+}
+
+/** Linhas de CSV com todos os indivíduos de todas as gerações. */
+export function linhasIndividuos(hist: ResultadoGeracao[]): Record<string, unknown>[] {
+  const linhas: Record<string, unknown>[] = [];
+  for (const r of hist) {
+    r.populacao.forEach((p, i) =>
+      linhas.push({
+        geracao: r.geracao, posicao: i + 1, kp: p.genes.kp, ki: p.genes.ki, kd: p.genes.kd,
+        aptidao: p.aptidao, tempo_s: p.tempo, erro_rms: p.erroRMS, saidas: p.saidas, completa: p.completa,
+      }),
+    );
+  }
+  return linhas;
+}
