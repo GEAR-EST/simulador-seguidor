@@ -435,3 +435,196 @@ export function criarLegenda(
   pai.appendChild(el);
   return el;
 }
+
+export interface PontoPareto {
+  id: number;
+  tempo: number;
+  erroRMS: number;
+  geracao: number;
+  completa: boolean;
+  progresso: number;
+}
+
+/**
+ * Todos os indivíduos avaliados: tempo de volta x erro RMS, cor pela geração,
+ * fronteira de Pareto e o melhor pela aptidão. Voltas incompletas ficam numa
+ * faixa cinza à direita, na altura do quanto percorreram.
+ */
+export class GraficoPareto {
+  readonly canvas: HTMLCanvasElement;
+  private pontos: PontoPareto[] = [];
+  private fronteira: PontoPareto[] = [];
+  private melhor: PontoPareto | null = null;
+  private selecionado: PontoPareto | null = null;
+  private geracaoDestaque = -1;
+  private ultimaGeracao = 0;
+  private posicoes: { p: PontoPareto; x: number; y: number }[] = [];
+  aoSelecionar: ((p: PontoPareto) => void) | null = null;
+
+  constructor(pai: HTMLElement, altura = 260) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'grafico';
+    this.canvas.style.height = `${altura}px`;
+    this.canvas.style.cursor = 'crosshair';
+    pai.appendChild(this.canvas);
+    new ResizeObserver(() => this.desenhar()).observe(this.canvas);
+    this.canvas.addEventListener('click', (ev) => {
+      const r = this.canvas.getBoundingClientRect();
+      const x = ev.clientX - r.left;
+      const y = ev.clientY - r.top;
+      let melhor: { p: PontoPareto; d: number } | null = null;
+      for (const q of this.posicoes) {
+        const d = Math.hypot(q.x - x, q.y - y);
+        if (d < 9 && (!melhor || d < melhor.d)) melhor = { p: q.p, d };
+      }
+      if (melhor) {
+        this.selecionado = melhor.p;
+        this.desenhar();
+        this.aoSelecionar?.(melhor.p);
+      }
+    });
+  }
+
+  definir(pontos: PontoPareto[], fronteira: PontoPareto[], melhor: PontoPareto | null, geracaoDestaque: number): void {
+    this.pontos = pontos;
+    this.fronteira = fronteira;
+    this.melhor = melhor;
+    this.geracaoDestaque = geracaoDestaque;
+    this.ultimaGeracao = pontos.reduce((m, p) => Math.max(m, p.geracao), 0);
+    if (this.selecionado && !pontos.includes(this.selecionado)) this.selecionado = null;
+    this.desenhar();
+  }
+
+  limpar(): void {
+    this.definir([], [], null, -1);
+  }
+
+  desenhar(): void {
+    const c = this.canvas;
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth;
+    const h = c.clientHeight;
+    if (w === 0) return;
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.font = FONTE;
+    this.posicoes = [];
+    const esq = 52;
+    const base = 34;
+    const topo = 10;
+    const faixaInc = 46;
+    const dir = 8 + faixaInc;
+    const pw = w - esq - dir;
+    const ph = h - topo - base;
+    const completas = this.pontos.filter((p) => p.completa);
+    if (completas.length === 0 && this.pontos.length === 0) {
+      g.fillStyle = COR_EIXO;
+      g.textAlign = 'center';
+      g.fillText('Sem indivíduos ainda: inicie uma busca.', w / 2, h / 2);
+      return;
+    }
+    let xmin = Math.min(...completas.map((p) => p.tempo));
+    let xmax = Math.max(...completas.map((p) => p.tempo));
+    let ymin = 0;
+    let ymax = Math.max(...completas.map((p) => p.erroRMS));
+    if (!Number.isFinite(xmin)) [xmin, xmax, ymax] = [0, 1, 1];
+    const fx = (xmax - xmin) * 0.06 || 0.5;
+    xmin -= fx;
+    xmax += fx;
+    ymax = ymax * 1.08 || 1;
+    const px = (x: number) => esq + ((x - xmin) / (xmax - xmin)) * pw;
+    const py = (y: number) => topo + (1 - (y - ymin) / (ymax - ymin)) * ph;
+
+    g.strokeStyle = COR_GRADE;
+    g.fillStyle = COR_EIXO;
+    g.textAlign = 'right';
+    g.textBaseline = 'middle';
+    const passoY = passoRedondo(ymax - ymin, 4);
+    for (let v = 0; v <= ymax + 1e-12; v += passoY) {
+      g.beginPath();
+      g.moveTo(esq, py(v));
+      g.lineTo(esq + pw, py(v));
+      g.stroke();
+      g.fillText(formatoPadrao(v), esq - 6, py(v));
+    }
+    const passoX = passoRedondo(xmax - xmin, 5);
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    for (let v = Math.ceil(xmin / passoX) * passoX; v <= xmax + 1e-12; v += passoX) {
+      g.beginPath();
+      g.moveTo(px(v), topo);
+      g.lineTo(px(v), topo + ph);
+      g.stroke();
+      g.fillText(formatoPadrao(v), px(v), topo + ph + 5);
+    }
+    g.fillText('tempo de volta (s): menor é mais rápido', esq + pw / 2, h - 13);
+    g.save();
+    g.translate(11, topo + ph / 2);
+    g.rotate(-Math.PI / 2);
+    g.textBaseline = 'middle';
+    g.fillText('erro RMS: menor é mais preciso', 0, 0);
+    g.restore();
+    g.strokeStyle = COR_EIXO;
+    g.strokeRect(esq + 0.5, topo + 0.5, pw, ph);
+
+    // Faixa das voltas incompletas
+    const xi = esq + pw + 8;
+    g.fillStyle = '#f1f2f4';
+    g.fillRect(xi, topo, faixaInc - 8, ph);
+    g.fillStyle = COR_EIXO;
+    g.textAlign = 'center';
+    g.fillText('incomp.', xi + (faixaInc - 8) / 2, topo + ph + 5);
+    const ultima = Math.max(1, this.ultimaGeracao);
+    const corGer = (gen: number) => misturar([204, 232, 228], [15, 118, 110], gen / ultima);
+    let n = 0;
+    for (const p of this.pontos) {
+      let x: number;
+      let y: number;
+      if (p.completa) {
+        x = px(p.tempo);
+        y = py(p.erroRMS);
+        g.fillStyle = corGer(p.geracao);
+      } else {
+        // Espalha horizontalmente para os pontos não se sobreporem.
+        x = xi + 6 + ((n++ * 7) % (faixaInc - 20));
+        y = topo + (1 - Math.min(1, Math.max(0, p.progresso))) * ph;
+        g.fillStyle = '#b8bec6';
+      }
+      g.beginPath();
+      g.arc(x, y, p.geracao === this.geracaoDestaque ? 4 : 3, 0, 2 * Math.PI);
+      g.fill();
+      if (p.geracao === this.geracaoDestaque) {
+        g.strokeStyle = '#1f2937';
+        g.lineWidth = 1;
+        g.stroke();
+      }
+      this.posicoes.push({ p, x, y });
+    }
+    // Fronteira de Pareto
+    if (this.fronteira.length > 0) {
+      g.strokeStyle = '#d97706';
+      g.lineWidth = 2;
+      g.beginPath();
+      this.fronteira.forEach((p, i) => (i === 0 ? g.moveTo(px(p.tempo), py(p.erroRMS)) : g.lineTo(px(p.tempo), py(p.erroRMS))));
+      g.stroke();
+      g.fillStyle = '#d97706';
+      for (const p of this.fronteira) {
+        g.beginPath();
+        g.arc(px(p.tempo), py(p.erroRMS), 3.5, 0, 2 * Math.PI);
+        g.fill();
+      }
+    }
+    const anel = (p: PontoPareto | null, cor: string, r: number) => {
+      if (!p || !p.completa) return;
+      g.strokeStyle = cor;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(px(p.tempo), py(p.erroRMS), r, 0, 2 * Math.PI);
+      g.stroke();
+    };
+    anel(this.melhor, '#c0262d', 8);
+    anel(this.selecionado, '#2563eb', 11);
+  }
+}
