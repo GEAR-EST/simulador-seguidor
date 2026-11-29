@@ -1,7 +1,6 @@
 import 'katex/dist/katex.min.css';
 import './estilo.css';
 import { Historico } from './ui/abas/historico';
-import { criarAbaDesafios } from './ui/abas/desafios';
 import { criarAbaGenetico } from './ui/abas/genetico';
 import { criarAbaPilotar } from './ui/abas/pilotar';
 import { criarAbaZN } from './ui/abas/zieglerNichols';
@@ -15,5 +14,4 @@ const historico = new Historico();
 app.registrarAba(criarAbaPilotar(app));
 app.registrarAba(criarAbaZN(app));
 app.registrarAba(criarAbaGenetico(app));
-app.registrarAba(criarAbaDesafios(app));
 app.abrirConfiguracoes = criarConfiguracoes(app, historico);
