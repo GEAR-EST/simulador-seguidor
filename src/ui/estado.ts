@@ -9,6 +9,7 @@ import {
 } from '../nucleo/parametros';
 
 export type OrigemGanhos = 'manual' | 'Ziegler-Nichols' | 'AG';
+export type OrigemMudanca = 'usuario' | 'desfazer' | 'sistema';
 
 export interface Parametros {
   robo: ParametrosRobo;
@@ -18,12 +19,23 @@ export interface Parametros {
 
 /** Parâmetros que exigem reiniciar a simulação (mudam a estrutura do modelo). */
 export const CHAVES_ESTRUTURAIS = new Set<string>([
-  'periodo', 'atraso', 'distanciaRodas', 'diametroRoda', 'distanciaSensores', 'espacamentoSensores', 'areaSensor', 'suavizacaoSensor', 'tauMotor',
+  'periodo', 'atraso', 'distanciaRodas', 'diametroRoda', 'distanciaSensores', 'espacamentoSensores', 'areaSensor',
+  'suavizacaoSensor', 'tauMotor',
 ]);
 
-type Ouvinte = (chave: string | null) => void;
+/** Nomes legíveis usados nos avisos de alteração. */
+export const ROTULOS_PARAMETROS: Record<string, string> = {
+  kp: 'Kp', ki: 'Ki', kd: 'Kd', ganhos: 'Ganhos do PID', velocidadeBase: 'Velocidade base',
+  periodo: 'Período T', atraso: 'Atraso d', saturacaoAtiva: 'Saturação', velocidadeMaxima: 'Velocidade máxima de roda',
+  zonaMortaAtiva: 'Zona morta', velocidadeMinima: 'Velocidade mínima de roda', ruidoSensor: 'Ruído dos sensores',
+  limiarLinha: 'Limiar de linha perdida', distanciaSensores: 'Distância dos sensores L', distanciaRodas: 'Distância entre rodas b',
+  diametroRoda: 'Diâmetro da roda', espacamentoSensores: 'Espaçamento entre sensores', areaSensor: 'Área de leitura',
+  suavizacaoSensor: 'Suavização da leitura', tauMotor: 'Constante de tempo do motor',
+};
 
-const CHAVE_ARMAZENAMENTO = 'seguidor.parametros.v1';
+type Ouvinte = (chave: string | null, origem: OrigemMudanca) => void;
+
+const CHAVE_ARMAZENAMENTO = 'seguidor.parametros.v2';
 
 export class LojaParametros {
   valores: Parametros;
@@ -64,9 +76,9 @@ export class LojaParametros {
     this.ouvintes.push(f);
   }
 
-  private notificar(chave: string | null): void {
+  private notificar(chave: string | null, origem: OrigemMudanca): void {
     this.salvar();
-    for (const f of this.ouvintes) f(chave);
+    for (const f of this.ouvintes) f(chave, origem);
   }
 
   private copia(): Parametros {
@@ -94,7 +106,7 @@ export class LojaParametros {
     if (this.valores.robo[chave] === valor) return;
     this.empilhar(chave);
     this.valores.robo[chave] = valor;
-    this.notificar(chave);
+    this.notificar(chave, 'usuario');
   }
 
   definirControle<K extends keyof ParametrosControle>(chave: K, valor: ParametrosControle[K]): void {
@@ -102,33 +114,34 @@ export class LojaParametros {
     this.empilhar(chave);
     this.valores.controle[chave] = valor;
     if (chave === 'kp' || chave === 'ki' || chave === 'kd') this.valores.origem = 'manual';
-    this.notificar(chave);
+    this.notificar(chave, 'usuario');
   }
 
   /** Aplica ganhos vindos de um método de sintonia. */
-  aplicarGanhos(g: { kp: number; ki: number; kd: number }, origem: OrigemGanhos): void {
+  aplicarGanhos(g: { kp: number; ki: number; kd: number }, origem: OrigemGanhos, silencioso = false): void {
     this.pilha.push(this.copia());
     this.ultimaChave = null;
     Object.assign(this.valores.controle, { kp: g.kp, ki: g.ki, kd: g.kd });
     this.valores.origem = origem;
-    this.notificar('ganhos');
+    this.notificar('ganhos', silencioso ? 'sistema' : 'usuario');
   }
 
   desfazer(): void {
     const anterior = this.pilha.pop();
     if (!anterior) return;
-    const estrutural = Object.keys(anterior.robo).some(
-      (k) => anterior.robo[k as keyof ParametrosRobo] !== this.valores.robo[k as keyof ParametrosRobo],
-    ) || anterior.controle.periodo !== this.valores.controle.periodo || anterior.controle.atraso !== this.valores.controle.atraso;
+    const estrutural =
+      Object.keys(anterior.robo).some((k) => anterior.robo[k as keyof ParametrosRobo] !== this.valores.robo[k as keyof ParametrosRobo]) ||
+      anterior.controle.periodo !== this.valores.controle.periodo ||
+      anterior.controle.atraso !== this.valores.controle.atraso;
     this.valores = anterior;
     this.ultimaChave = null;
-    this.notificar(estrutural ? 'estrutura' : null);
+    this.notificar(estrutural ? 'estrutura' : null, 'desfazer');
   }
 
   restaurarPadroes(): void {
     this.pilha.push(this.copia());
     this.ultimaChave = null;
     this.valores = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual' };
-    this.notificar('estrutura');
+    this.notificar('estrutura', 'usuario');
   }
 }

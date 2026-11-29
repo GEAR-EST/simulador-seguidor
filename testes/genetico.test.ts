@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  APTIDAO_MAXIMA, AlgoritmoGenetico, CONFIG_AG_PADRAO, aptidaoDe, avaliar, faixasDeReferencia, pesosDeSuavidade,
+  APTIDAO_INCOMPLETA, APTIDAO_MAXIMA, AlgoritmoGenetico, CONFIG_AG_PADRAO, aptidaoDe, avaliar, faixasDeReferencia, pesosDeSuavidade,
 } from '../src/nucleo/genetico';
 import { copiarControle, copiarRobo } from '../src/nucleo/parametros';
 import { Pista, type DefinicaoPista } from '../src/nucleo/pista';
@@ -43,31 +43,39 @@ describe('Teste 2: reprodutibilidade do AG', () => {
 });
 
 describe('Teste 6: a aptidão penaliza volta incompleta e saída de pista', () => {
-  const base: ResultadoVolta = { numero: 1, tempo: 8, erroRMS: 0.1, erroMax: 0.3, saidas: 0, completa: true, valida: true };
-  const pesos = { ...pesosDeSuavidade(0.5), penalidade: 1 };
-
-  it('volta incompleta recebe a aptidão máxima', () => {
-    expect(aptidaoDe({ ...base, completa: false, tempo: NaN }, 8, pesos)).toBe(APTIDAO_MAXIMA);
+  const base: ResultadoVolta = {
+    numero: 1, tempo: 8, erroRMS: 0.1, erroMax: 0.3, saidas: 0, completa: true, valida: true, motivo: 'completa', progresso: 1,
+  };
+  const pesos = pesosDeSuavidade(0.5);
+  const incompleta = (progresso: number, motivo: ResultadoVolta['motivo'] = 'saida'): ResultadoVolta => ({
+    ...base, tempo: NaN, completa: false, valida: false, saidas: 1, motivo, progresso,
   });
 
-  it('cada saída aumenta a aptidão pela penalidade', () => {
-    const f0 = aptidaoDe(base, 8, pesos);
-    const f2 = aptidaoDe({ ...base, saidas: 2, valida: false }, 8, pesos);
-    expect(f2 - f0).toBeCloseTo(2 * pesos.penalidade);
+  it('volta incompleta é sempre pior que qualquer volta completa', () => {
+    const pior = aptidaoDe({ ...base, tempo: 2.9 * 8, erroRMS: 1 }, 8, { pesoTempo: 0.5, pesoErro: 0.5 });
+    expect(aptidaoDe(incompleta(0.99), 8, pesos)).toBeGreaterThan(pior);
+    expect(aptidaoDe(incompleta(0), 8, pesos)).toBe(APTIDAO_MAXIMA);
   });
 
-  it('fórmula: w_t (t / t_ref) + w_e erro_RMS + penalidade saídas', () => {
-    expect(aptidaoDe(base, 8, { pesoTempo: 0.3, pesoErro: 0.7, penalidade: 1 })).toBeCloseTo(0.3 * 1 + 0.7 * 0.1);
+  it('entre voltas incompletas, quem foi mais longe é melhor', () => {
+    expect(aptidaoDe(incompleta(0.8), 8, pesos)).toBeLessThan(aptidaoDe(incompleta(0.3), 8, pesos));
+    expect(aptidaoDe(incompleta(0.5, 'contramao'), 8, pesos)).toBeCloseTo(2.5);
   });
 
-  it('na simulação, ganhos que não completam a volta ficam com a aptidão máxima', () => {
+  it('fórmula da volta completa: w_t (t / t_ref) + w_e erro_RMS', () => {
+    expect(aptidaoDe(base, 8, { pesoTempo: 0.3, pesoErro: 0.7 })).toBeCloseTo(0.3 * 1 + 0.7 * 0.1);
+  });
+
+  it('na simulação, sair da pista encerra a avaliação com progresso parcial', () => {
     const cfg = { ...CONFIG_AG_PADRAO };
     const ruim = avaliar(cfg, pista, copiarRobo(), copiarControle(), { kp: 0, ki: 0, kd: 0 });
     expect(ruim.completa).toBe(false);
-    expect(ruim.aptidao).toBe(APTIDAO_MAXIMA);
+    expect(ruim.motivo).toBe('saida');
+    expect(ruim.aptidao).toBeGreaterThan(APTIDAO_INCOMPLETA);
+    expect(ruim.aptidao).toBeLessThanOrEqual(APTIDAO_MAXIMA);
     const bom = avaliar(cfg, pista, copiarRobo(), copiarControle(), { kp: 1, ki: 0, kd: 0.02 });
     expect(bom.completa).toBe(true);
-    expect(bom.aptidao).toBeLessThan(APTIDAO_MAXIMA);
+    expect(bom.aptidao).toBeLessThan(APTIDAO_INCOMPLETA);
   });
 
   it('o controle rápido ou suave define os pesos', () => {

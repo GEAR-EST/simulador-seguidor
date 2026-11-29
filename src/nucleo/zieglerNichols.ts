@@ -140,7 +140,7 @@ export function criarSimulacaoEnsaio(
     pistaSintonia,
     robo,
     { ...controle, kp, ki: 0, kd: 0 },
-    { semente, reposicionarAoSair: false, aoFimDaVolta: 'parar', tempoLimite: duracao, registrarSerie: false },
+    { semente, aoFimDaVolta: 'parar', tempoLimite: duracao, registrarSerie: false },
   );
 }
 

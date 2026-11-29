@@ -1,7 +1,7 @@
 {
   "name": "simulador-seguidor",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Simulador 3D de robô seguidor de linha com controle PID, sintonia manual, Ziegler-Nichols e algoritmo genético.",
   "license": "MIT",
   "type": "module",
@@ -9,13 +9,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "experimentos": "tsx scripts/experimentos.ts"
+    "test": "vitest run"
   },
   "dependencies": {
+    "katex": "^0.19.1",
+    "lucide": "^1.84.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/katex": "^0.16.8",
     "@types/node": "^26.6.11",
     "@types/three": "^0.187.0",
     "tsx": "^4.23.15",
