@@ -64,9 +64,9 @@ export const PADRAO_ROBO: Readonly<ParametrosRobo> = Object.freeze({
  * Não é resultado de nenhum experimento.
  */
 export const PADRAO_CONTROLE: Readonly<ParametrosControle> = Object.freeze({
-  kp: 0.5,
+  kp: 1.0,
   ki: 0,
-  kd: 0.01,
+  kd: 0.03,
   periodo: 0.005,
   atraso: 1,
   velocidadeBase: 1.5,
