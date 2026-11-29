@@ -13,9 +13,12 @@
     "experimentos": "tsx scripts/experimentos.ts"
   },
   "dependencies": {
+    "katex": "^0.19.1",
+    "lucide": "^1.84.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/katex": "^0.16.8",
     "@types/node": "^26.6.11",
     "@types/three": "^0.187.0",
     "tsx": "^4.23.15",

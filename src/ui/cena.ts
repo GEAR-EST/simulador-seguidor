@@ -270,9 +270,9 @@ export class Cena3D {
 
   private poseSeguirAlvo(): PoseCamera {
     const { x, y, theta } = this.alvoSeguir;
-    const atras = 0.55;
+    const atras = 0.42;
     return {
-      pos: new THREE.Vector3(x - atras * Math.cos(theta), 0.42, -(y - atras * Math.sin(theta))),
+      pos: new THREE.Vector3(x - atras * Math.cos(theta), 0.3, -(y - atras * Math.sin(theta))),
       alvo: new THREE.Vector3(x + 0.35 * Math.cos(theta), 0, -(y + 0.35 * Math.sin(theta))),
     };
   }

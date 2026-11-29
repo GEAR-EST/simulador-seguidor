@@ -148,8 +148,6 @@ class Executor {
       const { resultado } = simularVolta(pista, this.robo, { ...this.controle, ...g }, {
         semente,
         tempoLimite: 3 * (pista.comprimento / this.controle.velocidadeBase),
-        reposicionarAoSair: true,
-        maxSaidas: 5,
       });
       return resultado;
     });

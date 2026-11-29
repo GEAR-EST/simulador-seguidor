@@ -10,7 +10,7 @@ function ensaioP(L: number, kp: number, periodo: number, atraso: number) {
     retaDeTeste(),
     copiarRobo({ distanciaSensores: L, ruidoSensor: 0 }),
     copiarControle({ kp, ki: 0, kd: 0, periodo, atraso, saturacaoAtiva: false }),
-    { reposicionarAoSair: false },
+    {},
   );
   const t: number[] = [];
   const e: number[] = [];

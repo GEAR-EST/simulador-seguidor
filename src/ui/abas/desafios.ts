@@ -3,7 +3,7 @@
  * guiada só P, P + D e PID completo.
  */
 import type { Aba, Aplicacao } from '../aplicacao';
-import { avisar, botao, criarObservar, criarSecao, el, num } from '../componentes';
+import { avisar, botao, confirmar, criarObservar, criarSecao, el, num } from '../componentes';
 
 interface Recorde {
   tempo: number;
@@ -25,19 +25,19 @@ const CHAVE = 'seguidor.desafios.v1';
 const ETAPAS = [
   {
     titulo: 'Só P',
-    ganhos: { kp: 0.4, ki: 0, kd: 0 },
+    ganhos: { kp: 0.6, ki: 0, kd: 0 },
     texto: 'Com Ki = Kd = 0, aumente Kp até o robô fazer todas as curvas. Observe a oscilação do erro em torno de zero nas retas: quanto maior Kp, maior a oscilação.',
     cumpre: (g: { kp: number; ki: number; kd: number }) => g.kp > 0 && g.ki === 0 && g.kd === 0,
   },
   {
     titulo: 'P + D',
-    ganhos: { kp: 0.8, ki: 0, kd: 0.01 },
+    ganhos: { kp: 1.0, ki: 0, kd: 0.03 },
     texto: 'Acrescente Kd e compare o gráfico de e(t) com a etapa anterior: o termo D reage à variação do erro e amortece a oscilação.',
     cumpre: (g: { kp: number; ki: number; kd: number }) => g.kp > 0 && g.ki === 0 && g.kd > 0,
   },
   {
     titulo: 'PID completo',
-    ganhos: { kp: 0.8, ki: 1, kd: 0.02 },
+    ganhos: { kp: 1.0, ki: 2, kd: 0.03 },
     texto: 'Acrescente Ki: o desvio nas curvas longas diminui. Com a saturação ligada e Ki alto, a soma do erro cresce demais nas curvas (acúmulo do integrador) e o robô passa da linha na saída delas.',
     cumpre: (g: { kp: number; ki: number; kd: number }) => g.kp > 0 && g.ki > 0 && g.kd > 0,
   },
@@ -70,12 +70,13 @@ export function criarAbaDesafios(app: Aplicacao): Aba {
   secSemSair.append(el('p', { class: 'texto-apoio' }, 'Complete uma volta válida em cada pista.'), listaSemSair);
 
   const secRecorde = criarSecao(raiz, 'Menor tempo', [
-    botao('Zerar recordes', () => {
-      if (confirm('Apagar os recordes de todas as pistas?')) {
+    botao('Zerar', async () => {
+      if (await confirmar('Zerar recordes', 'Os recordes de todas as pistas serão apagados deste navegador. Não é possível desfazer.', 'Zerar recordes', true)) {
         estado.recordes = {};
         salvar();
+        avisar('Recordes apagados.', 'sucesso');
       }
-    }, 'botao pequeno perigo'),
+    }, 'botao pequeno perigo', '', 'lixeira'),
   ]);
   const tabelaRecordes = el('table', { class: 'tabela' });
   secRecorde.appendChild(tabelaRecordes);
@@ -84,15 +85,16 @@ export function criarAbaDesafios(app: Aplicacao): Aba {
     botao('Recomeçar', () => {
       estado.sequencia = [false, false, false];
       salvar();
-    }, 'botao pequeno'),
+      avisar('Sequência guiada recomeçada.', 'info');
+    }, 'botao pequeno', '', 'reiniciar'),
   ]);
   secSeq.appendChild(el('p', { class: 'texto-apoio' }, 'Em cada etapa, prepare os ganhos de partida, ajuste na aba Pilotar e complete uma volta na pista escolhida.'));
   const cartoesSeq = ETAPAS.map((e, i) => {
     const etiqueta = el('span', { class: 'etiqueta' });
     const preparar = botao('Preparar ganhos', () => {
-      app.loja.aplicarGanhos(e.ganhos, 'manual');
+      app.loja.aplicarGanhos(e.ganhos, 'manual', true);
       app.mostrarAba('pilotar');
-      avisar(`Etapa ${i + 1}: ${e.titulo}. Ajuste os ganhos e inicie.`, 'ok');
+      avisar(`Etapa ${i + 1} (${e.titulo}): ganhos de partida aplicados. Ajuste e inicie.`, 'sucesso');
     }, 'botao pequeno');
     const cartao = el('div', { class: 'cartao', style: 'margin-bottom: 8px' },
       el('div', { style: 'display: flex; justify-content: space-between; align-items: center; gap: 8px' }, el('strong', {}, `${i + 1}. ${e.titulo}`), etiqueta),
@@ -157,5 +159,5 @@ export function criarAbaDesafios(app: Aplicacao): Aba {
   });
 
   desenhar();
-  return { id: 'desafios', titulo: 'Desafios', raiz };
+  return { id: 'desafios', titulo: 'Desafios', icone: 'trofeu', raiz };
 }

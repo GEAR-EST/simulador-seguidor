@@ -1,26 +1,44 @@
 {
   "id": "dificil",
-  "nome": "Difícil",
-  "descricao": "Cerca de 55 m, curvas fechadas perto do raio mínimo, sequências de S e dois cruzamentos.",
+  "nome": "Difícil A",
+  "descricao": "Grade de nove cruzamentos, longas sequências de S e curvas perto do raio mínimo.",
   "fechada": true,
   "inicio": {
     "x": 0.6,
-    "y": 0.9,
+    "y": 1.56,
     "angulo": 0
   },
   "segmentos": [
     {
       "tipo": "reta",
-      "comprimento": 1.2
+      "comprimento": 1.5
     },
     {
       "tipo": "arco",
-      "raio": 0.3,
-      "angulo": -270
+      "raio": 0.25,
+      "angulo": 90
     },
     {
       "tipo": "reta",
-      "comprimento": 0.6
+      "comprimento": 2
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -180
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 2
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": 180
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 2
     },
     {
       "tipo": "arco",
@@ -30,225 +48,6 @@
     {
       "tipo": "reta",
       "comprimento": 0.5
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 90
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 90
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.5
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.15,
-      "angulo": 70
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.15,
-      "angulo": -140
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.15,
-      "angulo": 140
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.15,
-      "angulo": -140
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.15,
-      "angulo": 140
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.15,
-      "angulo": -140
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.15,
-      "angulo": 70
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.5
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.3,
-      "angulo": 90
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.4
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.1,
-      "angulo": 55
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.45
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.1,
-      "angulo": -110
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.45
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.1,
-      "angulo": 110
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.45
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.1,
-      "angulo": -110
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.45
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.1,
-      "angulo": 110
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.45
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.1,
-      "angulo": -110
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.45
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.1,
-      "angulo": 55
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.7
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.3,
-      "angulo": -270
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.6
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.25,
-      "angulo": -90
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 1.33222
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.3,
-      "angulo": 90
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.4
     },
     {
       "tipo": "arco",
@@ -297,70 +96,133 @@
     },
     {
       "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": -90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.3
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.1,
+      "angulo": 55
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.1,
+      "angulo": -110
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.1,
+      "angulo": 110
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.1,
+      "angulo": -110
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.1,
+      "angulo": 110
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.1,
+      "angulo": -110
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.4
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.1,
+      "angulo": 55
+    },
+    {
+      "tipo": "reta",
       "comprimento": 0.5
     },
     {
       "tipo": "arco",
-      "raio": 0.11,
+      "raio": 0.3,
       "angulo": -90
     },
     {
       "tipo": "reta",
-      "comprimento": 0.6
+      "comprimento": 0.3
     },
     {
       "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.6
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.6
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.6
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.6
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.6
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.11,
+      "raio": 0.3,
       "angulo": -90
     },
     {
       "tipo": "reta",
-      "comprimento": 1.44062
+      "comprimento": 1.46
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 3.5
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -180
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 3.5
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": 180
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 3.5
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 3.38779
     },
     {
       "tipo": "arco",
@@ -369,151 +231,146 @@
     },
     {
       "tipo": "reta",
-      "comprimento": 0.4
+      "comprimento": 0.7
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
+      "raio": 0.3,
+      "angulo": -270
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.6
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.24083
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
       "angulo": 90
     },
     {
       "tipo": "reta",
-      "comprimento": 0.9
+      "comprimento": 0.3
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
-      "angulo": -180
+      "raio": 0.15,
+      "angulo": 75
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": -150
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": 150
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": -150
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": 150
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": -150
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": 150
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": -150
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.15,
+      "angulo": 75
     },
     {
       "tipo": "reta",
-      "comprimento": 0.9
+      "comprimento": 0.3
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
-      "angulo": 180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
-      "angulo": -180
-    },
-    {
-      "tipo": "reta",
-      "comprimento": 0.9
-    },
-    {
-      "tipo": "arco",
-      "raio": 0.12,
+      "raio": 0.11,
       "angulo": 90
     },
     {
       "tipo": "reta",
-      "comprimento": 0.5
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
-      "angulo": 50
+      "raio": 0.11,
+      "angulo": -180
     },
     {
       "tipo": "reta",
-      "comprimento": 0.4
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
-      "angulo": -100
+      "raio": 0.11,
+      "angulo": 180
     },
     {
       "tipo": "reta",
-      "comprimento": 0.4
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
-      "angulo": 100
+      "raio": 0.11,
+      "angulo": -180
     },
     {
       "tipo": "reta",
-      "comprimento": 0.4
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
-      "angulo": -100
+      "raio": 0.11,
+      "angulo": 180
     },
     {
       "tipo": "reta",
-      "comprimento": 0.4
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.12,
-      "angulo": 50
+      "raio": 0.11,
+      "angulo": -180
     },
     {
       "tipo": "reta",
-      "comprimento": 0.4
+      "comprimento": 0.45
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.11,
+      "angulo": 90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.3
     },
     {
       "tipo": "arco",
@@ -525,7 +382,7 @@
   "placa": {
     "xmin": 0,
     "ymin": 0,
-    "xmax": 8,
-    "ymax": 8.1
+    "xmax": 7.5,
+    "ymax": 8.2
   }
 }

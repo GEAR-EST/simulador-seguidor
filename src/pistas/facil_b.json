@@ -1,0 +1,68 @@
+{
+  "id": "facil_b",
+  "nome": "Fácil B",
+  "descricao": "Oito com curvas largas e um cruzamento no meio.",
+  "fechada": true,
+  "inicio": {
+    "x": 1.37,
+    "y": 0.3,
+    "angulo": 0
+  },
+  "segmentos": [
+    {
+      "tipo": "reta",
+      "comprimento": 0.5656854249492381
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.5,
+      "angulo": 135
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.3
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.3
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.5,
+      "angulo": -135
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.1313708498984762
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.5,
+      "angulo": -135
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.3
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 1.3
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.5,
+      "angulo": 135
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.5656854249492381
+    }
+  ],
+  "largada": 0.3,
+  "placa": {
+    "xmin": 0,
+    "ymin": 0,
+    "xmax": 2.8,
+    "ymax": 4.2
+  }
+}

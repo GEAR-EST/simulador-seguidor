@@ -1,7 +1,7 @@
 {
   "id": "media",
-  "nome": "Média",
-  "descricao": "Cerca de 20 m, zigue-zague, curvas em S, curvas em U e um cruzamento.",
+  "nome": "Média A",
+  "descricao": "Zigue-zague fechado, sequência de S, curvas em U e dois laços com cruzamento.",
   "fechada": true,
   "inicio": {
     "x": 0.7,
@@ -42,48 +42,48 @@
     },
     {
       "tipo": "arco",
-      "raio": 0.15,
+      "raio": 0.12,
       "angulo": 45
     },
     {
       "tipo": "reta",
-      "comprimento": 0.5
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.15,
+      "raio": 0.12,
       "angulo": -90
     },
     {
       "tipo": "reta",
-      "comprimento": 0.5
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.15,
+      "raio": 0.12,
       "angulo": 90
     },
     {
       "tipo": "reta",
-      "comprimento": 0.5
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.15,
+      "raio": 0.12,
       "angulo": -90
     },
     {
       "tipo": "reta",
-      "comprimento": 0.5
+      "comprimento": 0.45
     },
     {
       "tipo": "arco",
-      "raio": 0.15,
+      "raio": 0.12,
       "angulo": 45
     },
     {
       "tipo": "reta",
-      "comprimento": 0.33726
+      "comprimento": 0.79839
     },
     {
       "tipo": "arco",
@@ -96,32 +96,50 @@
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
-      "angulo": 60
+      "raio": 0.15,
+      "angulo": 75
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
-      "angulo": -120
+      "raio": 0.15,
+      "angulo": -150
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
-      "angulo": 120
+      "raio": 0.15,
+      "angulo": 150
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
-      "angulo": -120
+      "raio": 0.15,
+      "angulo": -150
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
-      "angulo": 60
+      "raio": 0.15,
+      "angulo": 75
     },
     {
       "tipo": "reta",
-      "comprimento": 0.61795
+      "comprimento": 0.7
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.3,
+      "angulo": -270
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.6
+    },
+    {
+      "tipo": "arco",
+      "raio": 0.25,
+      "angulo": -90
+    },
+    {
+      "tipo": "reta",
+      "comprimento": 0.54089
     },
     {
       "tipo": "arco",
@@ -134,7 +152,7 @@
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
+      "raio": 0.2,
       "angulo": 90
     },
     {
@@ -143,7 +161,7 @@
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
+      "raio": 0.2,
       "angulo": -180
     },
     {
@@ -152,7 +170,7 @@
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
+      "raio": 0.2,
       "angulo": 180
     },
     {
@@ -161,7 +179,7 @@
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
+      "raio": 0.2,
       "angulo": -180
     },
     {
@@ -170,7 +188,7 @@
     },
     {
       "tipo": "arco",
-      "raio": 0.25,
+      "raio": 0.2,
       "angulo": 90
     },
     {
@@ -188,6 +206,6 @@
     "xmin": 0,
     "ymin": 0,
     "xmax": 4.2,
-    "ymax": 5.7
+    "ymax": 6.4
   }
 }
