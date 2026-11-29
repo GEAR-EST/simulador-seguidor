@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   base: '/simulador-seguidor/',
   worker: { format: 'es' },
+  build: { chunkSizeWarningLimit: 1500 },
   test: {
     include: ['testes/**/*.test.ts'],
     testTimeout: 120000,
