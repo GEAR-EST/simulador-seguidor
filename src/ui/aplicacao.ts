@@ -1,18 +1,25 @@
 /**
  * Aplicação: liga a cena 3D, as simulações em andamento ("corredores"), o
- * cabeçalho e as abas. A física roda com passo fixo, independente da taxa
- * de quadros; a cada quadro, cada corredor avança até o relógio da simulação.
+ * cabeçalho, o painel lateral e as abas. A física roda com passo fixo,
+ * independente da taxa de quadros; a cada quadro, cada corredor avança até
+ * o relógio da simulação.
  */
 import { Pista, type DefinicaoPista } from '../nucleo/pista';
 import { Simulacao, type OpcoesSimulacao, type ResultadoVolta } from '../nucleo/simulacao';
+import { LojaAparencia } from './aparencia';
 import { Cena3D, type ModoCamera, type TemaPista } from './cena';
 import { avisar, el, num } from './componentes';
-import { CHAVES_ESTRUTURAIS, LojaParametros } from './estado';
+import { CHAVES_ESTRUTURAIS, LojaParametros, ROTULOS_PARAMETROS, type OrigemMudanca } from './estado';
+import { icone, type NomeIcone } from './icones';
+import { aoMudarModo, definirModoAvancado, modoAvancado } from './modo';
 import { ModeloRobo } from './modeloRobo';
 
 import dificil from '../pistas/dificil.json';
+import dificilB from '../pistas/dificil_b.json';
 import facil from '../pistas/facil.json';
+import facilB from '../pistas/facil_b.json';
 import media from '../pistas/media.json';
+import mediaB from '../pistas/media_b.json';
 import sintonia from '../pistas/sintonia.json';
 
 export interface Corredor {
@@ -27,8 +34,8 @@ export interface Atividade {
   reiniciar(): void;
   /** Chamado a cada quadro com o tempo real decorrido. */
   quadro?(dt: number): void;
-  /** Indica se a seleção de pista do cabeçalho pode ser usada. */
-  permitePista?: boolean;
+  /** Quando definido, a pista do cabeçalho fica travada e este texto explica o motivo. */
+  travaPista?: string;
   /** Não mostra avisos de fim de volta e de saída. */
   silenciosa?: boolean;
 }
@@ -42,17 +49,26 @@ export interface ResultadoZNSalvo {
 export interface Aba {
   id: string;
   titulo: string;
+  icone: NomeIcone;
   raiz: HTMLElement;
   ativar?(): void;
   desativar?(): void;
   quadro?(dt: number): void;
 }
 
-const DEFINICOES_PISTAS = [facil, media, dificil, sintonia] as DefinicaoPista[];
-const CHAVE_ZN = 'seguidor.zn.v1';
+const DEFINICOES_PISTAS = [facil, facilB, media, mediaB, dificil, dificilB, sintonia] as DefinicaoPista[];
+const GRUPOS_PISTAS: [string, string[]][] = [
+  ['Fácil', ['facil', 'facil_b']],
+  ['Média', ['media', 'media_b']],
+  ['Difícil', ['dificil', 'dificil_b']],
+  ['Ajuste', ['sintonia']],
+];
+const CHAVE_ZN = 'seguidor.zn.v2';
+const CHAVE_PAINEL = 'seguidor.painel.v1';
 
 export class Aplicacao {
   readonly loja = new LojaParametros();
+  readonly aparencia = new LojaAparencia();
   readonly cena: Cena3D;
   readonly pistas = new Map<string, Pista>();
   pistaSelecionada: Pista;
@@ -65,6 +81,11 @@ export class Aplicacao {
   tema: TemaPista = 'claro';
   trilhaAtiva = true;
   relogio = 0;
+  zn: ResultadoZNSalvo | null = null;
+  /** Abre a janela de configurações (definido em main.ts). */
+  abrirConfiguracoes: (pagina?: string) => void = () => {};
+  expandirPainel: () => void = () => {};
+
   private atividade: Atividade;
   private readonly atividadePilotar: Atividade;
   private readonly modeloPrincipal: ModeloRobo;
@@ -73,37 +94,38 @@ export class Aplicacao {
   private ultimoQuadro = performance.now();
   private readonly hud: Record<string, HTMLElement> = {};
   private sementeExecucao = 1;
+  private avisoParametro: number | null = null;
 
-  /** Ouvintes de eventos do corredor principal. */
   readonly aoAmostrar = new Set<(s: Simulacao) => void>();
   readonly aoFimVolta = new Set<(r: ResultadoVolta, s: Simulacao) => void>();
   readonly aoReiniciar = new Set<(s: Simulacao | null) => void>();
   readonly aoMudarEstado = new Set<() => void>();
   readonly aoMudarPista = new Set<() => void>();
   readonly aoMudarZN = new Set<() => void>();
-  /** Último resultado de Ziegler-Nichols (usado também pelo AG). */
-  zn: ResultadoZNSalvo | null = null;
 
   constructor() {
-    this.registrarPistas(DEFINICOES_PISTAS);
+    for (const d of DEFINICOES_PISTAS) this.pistas.set(d.id, new Pista(d));
     this.pistaSelecionada = this.pistas.get('facil') as Pista;
     this.pistaExibida = this.pistaSelecionada;
     this.cena = new Cena3D(document.getElementById('palco') as HTMLElement);
     this.cena.definirPista(this.pistaExibida);
-    this.modeloPrincipal = new ModeloRobo(this.loja.valores.robo);
+    this.modeloPrincipal = new ModeloRobo(this.loja.valores.robo, { aparencia: this.aparencia.valor });
+    this.aparencia.aoMudar((a) => this.modeloPrincipal.definirAparencia(a));
     this.cena.adicionar(this.modeloPrincipal.grupo);
-    this.atividadePilotar = { nome: 'pilotar', reiniciar: () => this.reiniciarPilotar(), permitePista: true };
+    this.atividadePilotar = { nome: 'pilotar', reiniciar: () => this.reiniciarPilotar() };
     this.atividade = this.atividadePilotar;
-    this.montarHud();
-    this.ligarCabecalho();
-    this.loja.aoMudar((c) => this.aoMudarParametro(c));
-    this.reiniciarPilotar();
     try {
       const z = JSON.parse(localStorage.getItem(CHAVE_ZN) ?? 'null') as ResultadoZNSalvo | null;
       if (z && Number.isFinite(z.ku) && Number.isFinite(z.pu)) this.zn = z;
     } catch {
       this.zn = null;
     }
+    this.montarSeletorPistas();
+    this.montarHud();
+    this.ligarCabecalho();
+    this.ligarPainel();
+    this.loja.aoMudar((c, origem) => this.aoMudarParametro(c, origem));
+    this.reiniciarPilotar();
     requestAnimationFrame((t) => this.quadro(t));
   }
 
@@ -117,21 +139,16 @@ export class Aplicacao {
     for (const f of this.aoMudarZN) f();
   }
 
-  registrarPistas(defs: DefinicaoPista[]): void {
-    for (const d of defs) this.pistas.set(d.id, new Pista(d));
-    const sel = document.getElementById('sel-pista') as HTMLSelectElement | null;
-    if (sel) {
-      const atual = sel.value;
-      sel.innerHTML = '';
-      for (const p of this.pistas.values()) {
-        sel.appendChild(el('option', { value: p.def.id }, `${p.def.nome} (${num(p.comprimento, 1)} m)`));
-      }
-      sel.value = atual || 'facil';
-    }
-  }
-
   get modeloSolido(): ModeloRobo {
     return this.modeloPrincipal;
+  }
+
+  get atividadeAtual(): Atividade {
+    return this.atividade;
+  }
+
+  get emPilotar(): boolean {
+    return this.atividade === this.atividadePilotar;
   }
 
   // Abas
@@ -139,8 +156,11 @@ export class Aplicacao {
   registrarAba(aba: Aba): void {
     this.abas.push(aba);
     const nav = document.getElementById('abas') as HTMLElement;
-    const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', 'data-aba': aba.id }, aba.titulo);
-    b.addEventListener('click', () => this.mostrarAba(aba.id));
+    const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', 'data-aba': aba.id, title: aba.titulo }, icone(aba.icone, 16), el('span', { class: 'texto-aba' }, aba.titulo));
+    b.addEventListener('click', () => {
+      this.expandirPainel();
+      this.mostrarAba(aba.id);
+    });
     nav.appendChild(b);
     aba.raiz.classList.add('oculto');
     (document.getElementById('conteudo-aba') as HTMLElement).appendChild(aba.raiz);
@@ -162,36 +182,26 @@ export class Aplicacao {
 
   // Atividades e corredores
 
-  /** Assume o palco com outra atividade. */
   assumir(atividade: Atividade): void {
     this.atividade = atividade;
     this.atualizarCabecalho();
   }
 
-  /** Devolve o palco ao modo Pilotar. */
   liberar(atividade: Atividade): void {
     if (this.atividade !== atividade) return;
     this.atividade = this.atividadePilotar;
-    if (this.pistaExibida !== this.pistaSelecionada) this.exibirPista(this.pistaSelecionada);
     this.reiniciarPilotar();
-  }
-
-  get atividadeAtual(): Atividade {
-    return this.atividade;
-  }
-
-  get emPilotar(): boolean {
-    return this.atividade === this.atividadePilotar;
+    this.atualizarCabecalho();
   }
 
   exibirPista(p: Pista): void {
     this.pistaExibida = p;
     this.cena.definirPista(p);
     this.cena.definirTema(this.tema);
+    this.atualizarCabecalho();
     for (const f of this.aoMudarPista) f();
   }
 
-  /** Substitui os corredores no palco. O principal alimenta HUD e gráficos. */
   definirCorredores(lista: Corredor[], principal: Corredor | null): void {
     for (const c of this.corredores) {
       if (c.modelo !== this.modeloPrincipal && !lista.includes(c)) {
@@ -220,25 +230,25 @@ export class Aplicacao {
     };
     sim.aoFimDeVolta = (r) => {
       for (const f of this.aoFimVolta) f(r, sim);
+      if (r.motivo !== 'completa' && sim.emAndamento) this.cena.limparTrilha();
       if (this.atividade.silenciosa) return;
-      if (r.completa) avisar(`Volta ${r.numero} completa: ${num(r.tempo, 3)} s${r.valida ? '' : ' (inválida)'}`, r.valida ? 'ok' : 'erro');
-      else avisar(`Volta ${r.numero} encerrada sem completar`, 'erro');
-      if (this.atividade === this.atividadePilotar && !sim.emAndamento) this.pausar();
-    };
-    sim.aoSair = () => {
-      if (!this.atividade.silenciosa) avisar('Saída de pista: volta invalidada, robô recolocado sobre a linha', 'erro');
+      const continua = sim.emAndamento;
+      if (r.motivo === 'completa') {
+        avisar(`Volta ${r.numero} completa em ${num(r.tempo, 3)} s.`, 'sucesso');
+      } else {
+        const causa = r.motivo === 'saida' ? 'O robô saiu da pista' : r.motivo === 'contramao' ? 'O robô deu meia-volta e andou na contramão' : 'O tempo limite acabou';
+        avisar(`${causa}: volta ${r.numero} inválida (${num(r.progresso * 100, 0)}% percorridos). ${continua ? 'Recomeçando da largada.' : 'Corrida encerrada.'}`, 'erro');
+      }
+      if (this.atividade === this.atividadePilotar && !continua) this.pausar();
     };
   }
 
-  /** Cria uma simulação com os parâmetros atuais. */
   novaSimulacao(pista: Pista, extra: Partial<OpcoesSimulacao> = {}): Simulacao {
     const v = this.loja.valores;
     return new Simulacao(pista, v.robo, v.controle, {
       semente: this.sementeExecucao,
       registrarSerie: true,
       aoFimDaVolta: this.modoFim,
-      reposicionarAoSair: true,
-      maxSaidas: 1000,
       ...extra,
     });
   }
@@ -247,13 +257,15 @@ export class Aplicacao {
     if (this.atividade !== this.atividadePilotar) return;
     if (this.pistaExibida !== this.pistaSelecionada) this.exibirPista(this.pistaSelecionada);
     this.modeloPrincipal.atualizarRobo(this.loja.valores.robo);
+    this.modeloPrincipal.definirDestaque(false);
     const sim = this.novaSimulacao(this.pistaSelecionada);
     const c = { sim, modelo: this.modeloPrincipal };
     this.definirCorredores([c], c);
   }
 
-  private aoMudarParametro(chave: string | null): void {
+  private aoMudarParametro(chave: string | null, origem: OrigemMudanca): void {
     this.modeloPrincipal.atualizarRobo(this.loja.valores.robo);
+    this.avisarAlteracao(chave, origem);
     if (this.atividade !== this.atividadePilotar || !this.principal) return;
     if (chave === 'estrutura' || (chave !== null && CHAVES_ESTRUTURAIS.has(chave))) {
       this.reiniciarPilotar();
@@ -276,6 +288,22 @@ export class Aplicacao {
     s.robo.limiarLinha = this.loja.valores.robo.limiarLinha;
   }
 
+  /** Aviso de confirmação das alterações, agrupado enquanto o usuário arrasta o controle. */
+  private avisarAlteracao(chave: string | null, origem: OrigemMudanca): void {
+    if (origem === 'sistema') return;
+    if (origem === 'desfazer') {
+      avisar('Alteração desfeita.', 'info', { chave: 'parametro' });
+      return;
+    }
+    if (this.avisoParametro !== null) clearTimeout(this.avisoParametro);
+    this.avisoParametro = window.setTimeout(() => {
+      this.avisoParametro = null;
+      const reinicia = chave !== null && CHAVES_ESTRUTURAIS.has(chave);
+      const texto = chave === 'estrutura' ? 'Parâmetros padrão restaurados.' : `${ROTULOS_PARAMETROS[chave ?? ''] ?? 'Parâmetro'} alterado${reinicia ? '; a simulação recomeçou' : ''}.`;
+      avisar(texto, 'sucesso', { chave: 'parametro', acao: { rotulo: 'Desfazer', executar: () => this.loja.desfazer() } });
+    }, 700);
+  }
+
   iniciar(): void {
     if (this.principal && !this.principal.sim.emAndamento && this.atividade === this.atividadePilotar) this.reiniciarPilotar();
     this.rodando = true;
@@ -291,6 +319,7 @@ export class Aplicacao {
   reiniciar(): void {
     this.sementeExecucao++;
     this.atividade.reiniciar();
+    avisar('Simulação reiniciada.', 'info', { chave: 'reiniciar', duracao: 1800 });
   }
 
   // Laço principal
@@ -320,13 +349,14 @@ export class Aplicacao {
     requestAnimationFrame((t) => this.quadro(t));
   }
 
-  // HUD e cabeçalho
+  // HUD
 
   private montarHud(): void {
     const hud = document.getElementById('hud') as HTMLElement;
     for (const [id, rotulo] of [
       ['volta', 'Volta'],
       ['tempo', 'Tempo (s)'],
+      ['progresso', 'Percorrido'],
       ['erro', 'Erro e'],
       ['estado', 'Situação'],
     ]) {
@@ -342,26 +372,48 @@ export class Aplicacao {
       for (const v of Object.values(this.hud)) v.textContent = '-';
       return;
     }
+    const ultimo = s.resultados.at(-1);
     this.hud.volta.textContent = String(s.numeroVolta);
-    this.hud.tempo.textContent = num(s.estado === 'em_volta' ? s.tempoVolta : s.resultados.at(-1)?.tempo ?? 0, 2);
+    this.hud.tempo.textContent = num(s.estado === 'em_volta' ? s.tempoVolta : ultimo?.tempo ?? 0, 2);
+    this.hud.progresso.textContent = `${num((s.emAndamento ? s.fracaoVolta : ultimo?.progresso ?? 0) * 100, 0)}%`;
     this.hud.erro.textContent = num(s.telemetria.e, 2);
-    const estado =
-      s.estado === 'concluida' ? 'Concluída' :
-      s.estado === 'encerrada' ? 'Encerrada' :
-      !this.rodando ? 'Pausado' :
-      s.telemetria.perdida ? 'Linha perdida' : 'Na linha';
+    let estado = 'Na linha';
+    let cls = 'ok';
+    if (s.estado === 'concluida') [estado, cls] = ['Concluída', 'ok'];
+    else if (s.estado === 'encerrada') [estado, cls] = [ultimo?.motivo === 'saida' ? 'Saiu da pista' : ultimo?.motivo === 'contramao' ? 'Contramão' : 'Encerrada', 'erro'];
+    else if (!this.rodando) [estado, cls] = ['Pausado', ''];
+    else if (s.telemetria.perdida) [estado, cls] = ['Linha perdida', 'aviso'];
     this.hud.estado.textContent = estado;
-    this.hud.estado.style.color = estado === 'Linha perdida' ? 'var(--alerta)' : '';
+    this.hud.estado.dataset.estado = cls;
+  }
+
+  // Cabeçalho
+
+  private montarSeletorPistas(): void {
+    const sel = document.getElementById('sel-pista') as HTMLSelectElement;
+    sel.innerHTML = '';
+    for (const [grupo, ids] of GRUPOS_PISTAS) {
+      const og = el('optgroup', { label: grupo });
+      for (const id of ids) {
+        const p = this.pistas.get(id);
+        if (p) og.appendChild(el('option', { value: id }, `${p.def.nome} (${num(p.comprimento, 1)} m)`));
+      }
+      sel.appendChild(og);
+    }
   }
 
   atualizarCabecalho(): void {
-    const iniciar = document.getElementById('bt-iniciar') as HTMLButtonElement;
-    const pausar = document.getElementById('bt-pausar') as HTMLButtonElement;
-    iniciar.disabled = this.rodando;
-    pausar.disabled = !this.rodando;
+    const exec = document.getElementById('bt-executar') as HTMLButtonElement;
+    exec.innerHTML = '';
+    exec.append(icone(this.rodando ? 'pausar' : 'iniciar', 16), this.rodando ? 'Pausar' : 'Iniciar');
     const sel = document.getElementById('sel-pista') as HTMLSelectElement;
-    sel.disabled = this.atividade.permitePista === false;
-    sel.value = this.pistaSelecionada.def.id;
+    const trava = this.atividade.travaPista;
+    sel.disabled = !!trava;
+    sel.value = trava ? this.pistaExibida.def.id : this.pistaSelecionada.def.id;
+    const aviso = document.getElementById('aviso-pista') as HTMLElement;
+    aviso.classList.toggle('oculto', !trava);
+    aviso.innerHTML = '';
+    if (trava) aviso.append(icone('cadeado', 14), trava);
     for (const f of this.aoMudarEstado) f();
   }
 
@@ -372,7 +424,10 @@ export class Aplicacao {
       if (!p) return;
       this.pistaSelecionada = p;
       if (this.atividade === this.atividadePilotar) this.reiniciarPilotar();
+      this.atualizarCabecalho();
+      avisar(`Pista ${p.def.nome} selecionada.`, 'info', { chave: 'pista' });
     });
+
     const grupoTema = document.getElementById('grupo-tema') as HTMLElement;
     const marcarTema = () => {
       for (const b of grupoTema.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.tema === this.tema));
@@ -385,36 +440,64 @@ export class Aplicacao {
       marcarTema();
     });
     marcarTema();
+
     const grupoCamera = document.getElementById('grupo-camera') as HTMLElement;
-    const marcarCamera = () => {
-      for (const b of grupoCamera.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.camera === this.cena.modoCamera));
-    };
+    const icones: Record<ModoCamera, [NomeIcone, string]> = { topo: ['mapa', 'Cima'], livre: ['camera', 'Livre'], seguir: ['video', 'Seguir'] };
+    for (const b of grupoCamera.querySelectorAll<HTMLButtonElement>('button')) {
+      const [ic, txt] = icones[b.dataset.camera as ModoCamera];
+      b.append(icone(ic, 15), txt);
+    }
     grupoCamera.addEventListener('click', (ev) => {
       const m = (ev.target as HTMLElement).closest('button')?.dataset.camera as ModoCamera | undefined;
-      if (!m) return;
-      this.cena.definirCamera(m);
-      marcarCamera();
+      if (m) this.definirCamera(m);
     });
-    marcarCamera();
-    (document.getElementById('bt-iniciar') as HTMLElement).addEventListener('click', () => this.iniciar());
-    (document.getElementById('bt-pausar') as HTMLElement).addEventListener('click', () => this.pausar());
-    (document.getElementById('bt-reiniciar') as HTMLElement).addEventListener('click', () => this.reiniciar());
+    this.marcarCamera();
+
+    (document.getElementById('bt-executar') as HTMLElement).addEventListener('click', () => (this.rodando ? this.pausar() : this.iniciar()));
+    const btReiniciar = document.getElementById('bt-reiniciar') as HTMLElement;
+    btReiniciar.appendChild(icone('reiniciar', 16));
+    btReiniciar.addEventListener('click', () => this.reiniciar());
+    (document.getElementById('ic-velocidade') as HTMLElement).appendChild(icone('medidor', 16));
+    (document.getElementById('ic-fim') as HTMLElement).appendChild(icone('bandeira', 16));
     const selVel = document.getElementById('sel-velocidade') as HTMLSelectElement;
-    selVel.addEventListener('change', () => (this.velocidade = Number(selVel.value)));
+    selVel.addEventListener('change', () => {
+      this.velocidade = Number(selVel.value);
+      avisar(`Velocidade da simulação: ${selVel.selectedOptions[0].textContent}.`, 'info', { chave: 'velocidade', duracao: 1800 });
+    });
     const selFim = document.getElementById('sel-fim') as HTMLSelectElement;
     selFim.addEventListener('change', () => {
       this.modoFim = selFim.value as 'parar' | 'repetir';
       if (this.principal) this.principal.sim.opcoes.aoFimDaVolta = this.modoFim;
+      avisar(this.modoFim === 'repetir' ? 'Ao fim de cada volta, o robô recomeça.' : 'Ao fim da volta, a corrida para.', 'info', { chave: 'fim' });
     });
-    const chkTrilha = document.getElementById('chk-trilha') as HTMLInputElement;
-    chkTrilha.addEventListener('change', () => {
-      this.trilhaAtiva = chkTrilha.checked;
-      this.cena.trilhaVisivel = chkTrilha.checked;
+    const btTrilha = document.getElementById('bt-trilha') as HTMLButtonElement;
+    btTrilha.appendChild(icone('trilha', 16));
+    btTrilha.addEventListener('click', () => {
+      this.trilhaAtiva = !this.trilhaAtiva;
+      this.cena.trilhaVisivel = this.trilhaAtiva;
+      btTrilha.setAttribute('aria-pressed', String(this.trilhaAtiva));
     });
+
+    const grupoModo = document.getElementById('grupo-modo') as HTMLElement;
+    const marcarModo = () => {
+      for (const b of grupoModo.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String((b.dataset.modo === 'avancado') === modoAvancado()));
+    };
+    grupoModo.addEventListener('click', (ev) => {
+      const m = (ev.target as HTMLElement).closest('button')?.dataset.modo;
+      if (!m || (m === 'avancado') === modoAvancado()) return;
+      definirModoAvancado(m === 'avancado');
+      avisar(m === 'avancado' ? 'Modo avançado: todas as opções estão visíveis.' : 'Modo básico: só o essencial do PID e do AG.', 'info', { chave: 'modo' });
+    });
+    aoMudarModo(marcarModo);
+    marcarModo();
+
+    const btConfig = document.getElementById('bt-config') as HTMLElement;
+    btConfig.appendChild(icone('engrenagem', 17));
+    btConfig.addEventListener('click', () => this.abrirConfiguracoes());
 
     window.addEventListener('keydown', (ev) => {
       const alvo = ev.target as HTMLElement;
-      if (alvo.tagName === 'INPUT' || alvo.tagName === 'SELECT' || alvo.tagName === 'TEXTAREA') return;
+      if (alvo.tagName === 'INPUT' || alvo.tagName === 'SELECT' || alvo.tagName === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
       if (ev.code === 'Space') {
         ev.preventDefault();
         if (this.rodando) this.pausar();
@@ -428,5 +511,76 @@ export class Aplicacao {
     });
     this.atualizarCabecalho();
   }
-}
 
+  definirCamera(m: ModoCamera): void {
+    this.cena.definirCamera(m);
+    this.marcarCamera();
+  }
+
+  private marcarCamera(): void {
+    for (const b of document.querySelectorAll<HTMLButtonElement>('#grupo-camera button')) b.setAttribute('aria-pressed', String(b.dataset.camera === this.cena.modoCamera));
+  }
+
+  // Painel lateral: redimensionar e recolher
+
+  private ligarPainel(): void {
+    const principal = document.getElementById('principal') as HTMLElement;
+    const divisor = document.getElementById('divisor') as HTMLElement;
+    const btRecolher = document.getElementById('bt-recolher') as HTMLButtonElement;
+    let largura = 460;
+    let recolhido = false;
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_PAINEL) ?? '{}') as { largura?: number; recolhido?: boolean };
+      largura = salvo.largura ?? largura;
+      recolhido = !!salvo.recolhido;
+    } catch {
+      // Padrão.
+    }
+    const aplicar = () => {
+      largura = Math.max(360, Math.min(760, largura, window.innerWidth - 420));
+      principal.style.setProperty('--largura-painel', `${largura}px`);
+      principal.classList.toggle('recolhido', recolhido);
+      btRecolher.innerHTML = '';
+      btRecolher.appendChild(icone(recolhido ? 'expandir' : 'recolher', 17));
+      btRecolher.title = recolhido ? 'Expandir o painel' : 'Recolher o painel';
+      try {
+        localStorage.setItem(CHAVE_PAINEL, JSON.stringify({ largura, recolhido }));
+      } catch {
+        // Sem armazenamento.
+      }
+    };
+    this.expandirPainel = () => {
+      if (!recolhido) return;
+      recolhido = false;
+      aplicar();
+    };
+    btRecolher.addEventListener('click', () => {
+      recolhido = !recolhido;
+      aplicar();
+    });
+    divisor.addEventListener('pointerdown', (ev) => {
+      divisor.setPointerCapture(ev.pointerId);
+      divisor.classList.add('arrastando');
+      const mover = (e: PointerEvent) => {
+        largura = window.innerWidth - e.clientX;
+        aplicar();
+      };
+      const soltar = () => {
+        divisor.classList.remove('arrastando');
+        divisor.removeEventListener('pointermove', mover);
+        divisor.removeEventListener('pointerup', soltar);
+      };
+      divisor.addEventListener('pointermove', mover);
+      divisor.addEventListener('pointerup', soltar);
+    });
+    divisor.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') largura += 20;
+      else if (ev.key === 'ArrowRight') largura -= 20;
+      else return;
+      ev.preventDefault();
+      aplicar();
+    });
+    window.addEventListener('resize', aplicar);
+    aplicar();
+  }
+}

@@ -10,6 +10,8 @@ export interface Serie {
   /** Desenha apenas marcadores, sem linha. */
   pontos?: boolean;
   tracejada?: boolean;
+  /** Escondida pelo usuário na legenda. */
+  oculta?: boolean;
 }
 
 export interface OpcoesGrafico {
@@ -128,6 +130,7 @@ export class Grafico {
     let ymin = Infinity;
     let ymax = -Infinity;
     for (const s of this.series) {
+      if (s.oculta) continue;
       for (let i = 0; i < s.x.length; i++) {
         if (!Number.isFinite(s.y[i])) continue;
         xmin = Math.min(xmin, s.x[i]);
@@ -243,6 +246,7 @@ export class Grafico {
     }
     g.setLineDash([]);
     for (const s of this.series) {
+      if (s.oculta) continue;
       g.strokeStyle = s.cor;
       g.fillStyle = s.cor;
       g.lineWidth = 1.6;
@@ -392,16 +396,41 @@ function misturar(a: number[], b: number[], k: number): string {
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
-/** Cria a legenda de cores de um gráfico. */
-export function criarLegenda(pai: HTMLElement, itens: { nome: string; cor: string }[]): HTMLElement {
+/**
+ * Legenda do gráfico. Itens ligados a séries funcionam como botões:
+ * um clique esconde ou mostra a série.
+ */
+export function criarLegenda(
+  pai: HTMLElement,
+  itens: { nome: string; cor: string; series?: Serie[]; grafico?: Grafico }[],
+): HTMLElement {
   const el = document.createElement('div');
   el.className = 'legenda';
   for (const it of itens) {
-    const s = document.createElement('span');
-    const i = document.createElement('i');
-    i.style.background = it.cor;
-    s.append(i, it.nome);
-    el.appendChild(s);
+    const marca = document.createElement('i');
+    marca.style.background = it.cor;
+    if (it.series && it.grafico) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'item-legenda';
+      b.title = 'Clique para esconder ou mostrar';
+      b.setAttribute('aria-pressed', 'true');
+      b.append(marca, it.nome);
+      const series = it.series;
+      const grafico = it.grafico;
+      b.addEventListener('click', () => {
+        const ocultar = !series[0].oculta;
+        for (const s of series) s.oculta = ocultar;
+        b.setAttribute('aria-pressed', String(!ocultar));
+        grafico.marcarSujo();
+        grafico.desenhar();
+      });
+      el.appendChild(b);
+    } else {
+      const s = document.createElement('span');
+      s.append(marca, it.nome);
+      el.appendChild(s);
+    }
   }
   pai.appendChild(el);
   return el;

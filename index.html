@@ -7,37 +7,42 @@
     <link rel="icon" type="image/svg+xml" href="./icone.svg" />
     <title>Simulador - Seguidor de Linha</title>
   </head>
-  <body>
+  <body class="modo-basico">
     <header class="cabecalho">
       <div class="marca">
-        <span class="marca-titulo">Simulador</span>
-        <span class="marca-sub">Seguidor de Linha</span>
+        <img class="logo" src="./icone.svg" alt="" width="30" height="30" />
+        <div class="marca-textos">
+          <span class="marca-titulo">Simulador</span>
+          <span class="marca-sub">Seguidor de Linha</span>
+        </div>
       </div>
+
       <div class="cabecalho-grupo">
         <label class="campo-cabecalho">
           <span>Pista</span>
           <select id="sel-pista" title="Pista em que o robô corre"></select>
         </label>
-        <div class="segmentado" role="group" aria-label="Tema da pista" id="grupo-tema">
+        <span id="aviso-pista" class="aviso-pista oculto"></span>
+        <div class="segmentado" role="group" aria-label="Cor da linha" id="grupo-tema">
           <button type="button" data-tema="claro" title="Linha preta em fundo claro">Linha preta</button>
           <button type="button" data-tema="escuro" title="Linha branca em fundo preto">Linha branca</button>
         </div>
       </div>
+
       <div class="cabecalho-grupo">
-        <span class="rotulo-grupo">Câmera</span>
         <div class="segmentado" role="group" aria-label="Câmera" id="grupo-camera">
-          <button type="button" data-camera="topo" title="Vista de cima, ortográfica">Cima</button>
-          <button type="button" data-camera="livre" title="Arraste para girar, role para aproximar">Livre</button>
-          <button type="button" data-camera="seguir" title="Acompanha o robô">Seguir</button>
+          <button type="button" data-camera="topo" title="Câmera de cima (ortográfica)"></button>
+          <button type="button" data-camera="livre" title="Câmera livre: arraste para girar, role para aproximar"></button>
+          <button type="button" data-camera="seguir" title="Câmera que segue o robô"></button>
         </div>
       </div>
+
       <div class="cabecalho-grupo">
-        <button type="button" class="botao primario" id="bt-iniciar" title="Iniciar (barra de espaço)">Iniciar</button>
-        <button type="button" class="botao" id="bt-pausar" title="Pausar (barra de espaço)">Pausar</button>
-        <button type="button" class="botao" id="bt-reiniciar" title="Reiniciar (tecla R)">Reiniciar</button>
-        <label class="campo-cabecalho">
-          <span>Velocidade</span>
-          <select id="sel-velocidade" title="Velocidade da simulação em relação ao tempo real">
+        <button type="button" class="botao primario" id="bt-executar" title="Iniciar ou pausar (barra de espaço)"></button>
+        <button type="button" class="botao icone-so" id="bt-reiniciar" title="Reiniciar (tecla R)"></button>
+        <label class="campo-cabecalho" title="Velocidade da simulação em relação ao tempo real">
+          <span class="medidor" id="ic-velocidade"></span>
+          <select id="sel-velocidade" aria-label="Velocidade da simulação">
             <option value="0.25">0,25x</option>
             <option value="0.5">0,5x</option>
             <option value="1" selected>1x</option>
@@ -45,33 +50,40 @@
             <option value="4">4x</option>
           </select>
         </label>
-      </div>
-      <div class="cabecalho-grupo">
-        <label class="campo-cabecalho">
-          <span>Fim da volta</span>
-          <select id="sel-fim" title="O que fazer quando o robô completa a volta">
-            <option value="parar">Parar</option>
+        <label class="campo-cabecalho" title="O que fazer quando a volta termina (completa, saída de pista ou contramão)">
+          <span class="medidor" id="ic-fim"></span>
+          <select id="sel-fim" aria-label="Ao fim da volta">
+            <option value="parar">Parar no fim</option>
             <option value="repetir">Repetir em loop</option>
           </select>
         </label>
-        <label class="interruptor-cabecalho" title="Desenha o caminho percorrido pelo robô">
-          <input type="checkbox" id="chk-trilha" checked />
-          <span>Trilha</span>
-        </label>
+        <button type="button" class="botao icone-so alternar" id="bt-trilha" aria-pressed="true" title="Mostrar o caminho percorrido"></button>
       </div>
+
+      <div class="espaco"></div>
+
+      <div class="segmentado modo" role="group" aria-label="Modo da interface" id="grupo-modo">
+        <button type="button" data-modo="basico" title="Só o essencial do PID e do algoritmo genético">Básico</button>
+        <button type="button" data-modo="avancado" title="Mostra todas as opções: atraso, saturação, geometria, ruído e outras">Avançado</button>
+      </div>
+      <button type="button" class="botao icone-so" id="bt-config" title="Configurações, histórico, manual e créditos"></button>
     </header>
 
-    <main class="principal">
+    <main class="principal" id="principal">
       <section class="palco" id="palco" aria-label="Visualização 3D">
         <div class="hud" id="hud"></div>
-        <div class="avisos" id="avisos" aria-live="polite"></div>
       </section>
-      <aside class="painel">
-        <nav class="abas" role="tablist" id="abas"></nav>
+      <div class="divisor" id="divisor" role="separator" aria-orientation="vertical" aria-label="Redimensionar painel" tabindex="0"></div>
+      <aside class="painel" id="painel">
+        <div class="painel-topo">
+          <nav class="abas" role="tablist" id="abas"></nav>
+          <button type="button" class="botao-icone" id="bt-recolher" title="Recolher o painel"></button>
+        </div>
         <div class="conteudo-aba" id="conteudo-aba"></div>
       </aside>
     </main>
 
+    <div class="avisos" id="avisos" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

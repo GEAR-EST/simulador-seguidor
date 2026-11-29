@@ -1,7 +1,9 @@
 /**
- * Componentes de interface: controle numérico com deslizante, interruptor,
- * seções, bloco "O que observar", métricas e avisos.
+ * Componentes de interface: controles numéricos, interruptores, seções,
+ * blocos de ajuda, métricas, avisos (toasts), confirmação e equações.
  */
+import katex from 'katex';
+import { icone, type NomeIcone } from './icones';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -30,6 +32,18 @@ export function lerNumero(texto: string): number {
   return Number(t);
 }
 
+/** Equação em LaTeX renderizada com KaTeX. */
+export function formula(tex: string, bloco = false): HTMLElement {
+  const s = el(bloco ? 'div' : 'span', { class: bloco ? 'formula bloco' : 'formula' });
+  katex.render(tex, s, { displayMode: bloco, throwOnError: false, output: 'html' });
+  return s;
+}
+
+/** Sigla com o significado ao passar o mouse. */
+export function sigla(texto: string, significado: string): HTMLElement {
+  return el('abbr', { title: significado }, texto);
+}
+
 export interface DefControle {
   rotulo: string;
   unidade?: string;
@@ -44,6 +58,10 @@ export interface DefControle {
   escala?: number;
   casas?: number;
   inteiro?: boolean;
+  /** Sem deslizante: só o campo numérico. */
+  somenteCampo?: boolean;
+  /** Visível apenas no modo avançado. */
+  avancado?: boolean;
   obter: () => number;
   definir: (v: number) => void;
   padrao: () => number;
@@ -58,19 +76,24 @@ export interface Controle {
 export function criarControle(pai: HTMLElement, d: DefControle): Controle {
   const escala = d.escala ?? 1;
   const casas = d.casas ?? 2;
-  const raiz = el('div', { class: 'controle' });
+  const raiz = el('div', { class: `controle${d.avancado ? ' avancado' : ''}${d.somenteCampo ? ' so-campo' : ''}` });
   const rotulo = el('label', { class: 'controle-rotulo' }, d.rotulo, d.unidade ? el('small', {}, ` (${d.unidade})`) : '');
   const campo = el('input', { type: 'text', inputmode: 'decimal', 'aria-label': d.rotulo });
   const padrao = el('button', { type: 'button', class: 'botao-padrao', title: 'Voltar ao valor padrão' }, 'padrão');
-  const deslizante = el('input', {
-    type: 'range',
-    min: String(d.min * escala),
-    max: String(d.max * escala),
-    step: String(d.passo * escala),
-    'aria-label': d.rotulo,
-  });
-  const ajuda = el('div', { class: 'controle-ajuda' }, d.ajuda);
-  raiz.append(el('div', { class: 'controle-linha' }, rotulo, campo, padrao), deslizante, ajuda);
+  const linha = el('div', { class: 'controle-linha' }, rotulo, campo, padrao);
+  raiz.appendChild(linha);
+  let deslizante: HTMLInputElement | null = null;
+  if (!d.somenteCampo) {
+    deslizante = el('input', {
+      type: 'range',
+      min: String(d.min * escala),
+      max: String(d.max * escala),
+      step: String(d.passo * escala),
+      'aria-label': d.rotulo,
+    });
+    raiz.appendChild(deslizante);
+  }
+  raiz.appendChild(el('div', { class: 'controle-ajuda' }, d.ajuda));
   pai.appendChild(raiz);
 
   const minC = d.minCampo ?? d.min;
@@ -81,12 +104,14 @@ export function criarControle(pai: HTMLElement, d: DefControle): Controle {
     d.definir(v);
   };
 
-  deslizante.addEventListener('input', () => aplicar(Number(deslizante.value) / escala));
+  deslizante?.addEventListener('input', () => aplicar(Number((deslizante as HTMLInputElement).value) / escala));
   const confirmarCampo = () => {
     const v = lerNumero(campo.value) / escala;
-    if (!Number.isFinite(v) || v < minC - 1e-12 || v > maxC + 1e-12) {
+    if (!Number.isFinite(v) || v < minC - 1e-12 || v > maxC + 1e-12 || (d.inteiro && Math.abs(v - Math.round(v)) > 1e-9)) {
       campo.classList.add('invalido');
-      campo.title = `Informe um valor entre ${num(minC * escala, casas)} e ${num(maxC * escala, casas)}`;
+      const faixa = `${num(minC * escala, d.inteiro ? 0 : casas)} a ${num(maxC * escala, d.inteiro ? 0 : casas)}`;
+      campo.title = `Use um valor ${d.inteiro ? 'inteiro ' : ''}de ${faixa}`;
+      avisar(`${d.rotulo}: use um valor ${d.inteiro ? 'inteiro ' : ''}de ${faixa}.`, 'aviso');
       return;
     }
     campo.classList.remove('invalido');
@@ -107,7 +132,7 @@ export function criarControle(pai: HTMLElement, d: DefControle): Controle {
       campo.value = num(v * escala, d.inteiro ? 0 : casas);
       campo.classList.remove('invalido');
     }
-    deslizante.value = String(v * escala);
+    if (deslizante) deslizante.value = String(v * escala);
     padrao.classList.toggle('alterado', Math.abs(v - d.padrao()) > 1e-12);
   }
   atualizar();
@@ -116,9 +141,9 @@ export function criarControle(pai: HTMLElement, d: DefControle): Controle {
     atualizar,
     habilitar(v: boolean) {
       campo.disabled = !v;
-      deslizante.disabled = !v;
+      if (deslizante) deslizante.disabled = !v;
       padrao.disabled = !v;
-      raiz.style.opacity = v ? '1' : '0.5';
+      raiz.classList.toggle('desabilitado', !v);
     },
   };
 }
@@ -129,10 +154,11 @@ export function criarInterruptor(
   ajuda: string,
   obter: () => boolean,
   definir: (v: boolean) => void,
+  avancado = false,
 ): Controle {
-  const raiz = el('div', { class: 'controle' });
-  const caixa = el('input', { type: 'checkbox' });
-  raiz.append(el('label', { class: 'interruptor' }, caixa, rotulo), el('div', { class: 'controle-ajuda' }, ajuda));
+  const raiz = el('div', { class: `controle${avancado ? ' avancado' : ''}` });
+  const caixa = el('input', { type: 'checkbox', role: 'switch' });
+  raiz.append(el('label', { class: 'interruptor' }, caixa, el('span', { class: 'trilho-interruptor' }), rotulo), el('div', { class: 'controle-ajuda' }, ajuda));
   caixa.addEventListener('change', () => definir(caixa.checked));
   pai.appendChild(raiz);
   const atualizar = () => {
@@ -148,8 +174,18 @@ export function criarInterruptor(
   };
 }
 
-export function criarSecao(pai: HTMLElement, titulo: string, acoes: HTMLElement[] = []): HTMLElement {
-  const s = el('section', { class: 'secao' });
+/** Seção com título; recolhível quando `recolhivel` é informado (true = aberta). */
+export function criarSecao(pai: HTMLElement, titulo: string, acoes: HTMLElement[] = [], opcoes: { recolhivel?: boolean; avancado?: boolean } = {}): HTMLElement {
+  if (opcoes.recolhivel !== undefined) {
+    const d = el('details', { class: `secao recolhivel${opcoes.avancado ? ' avancado' : ''}` });
+    d.open = opcoes.recolhivel;
+    const resumo = el('summary', { class: 'secao-titulo' }, el('span', { class: 'titulo-com-seta' }, icone('abrir', 14), titulo));
+    if (acoes.length) resumo.appendChild(el('span', { class: 'acoes' }, ...acoes));
+    d.appendChild(resumo);
+    pai.appendChild(d);
+    return d;
+  }
+  const s = el('section', { class: `secao${opcoes.avancado ? ' avancado' : ''}` });
   const t = el('h3', { class: 'secao-titulo' }, titulo);
   if (acoes.length) t.appendChild(el('span', { class: 'acoes' }, ...acoes));
   s.appendChild(t);
@@ -157,18 +193,18 @@ export function criarSecao(pai: HTMLElement, titulo: string, acoes: HTMLElement[
   return s;
 }
 
-export function criarObservar(pai: HTMLElement, itens: string[], aberto = false): HTMLElement {
+export function criarObservar(pai: HTMLElement, itens: (string | Node)[], aberto = false, titulo = 'O que observar'): HTMLElement {
   const d = el('details', { class: 'observar' });
   if (aberto) d.open = true;
   const ul = el('ul', {});
   for (const i of itens) ul.appendChild(el('li', {}, i));
-  d.append(el('summary', {}, 'O que observar'), ul);
+  d.append(el('summary', {}, icone('olho', 15), titulo), ul);
   pai.appendChild(d);
   return d;
 }
 
 export interface Metrica {
-  definir(v: string, classe?: string): void;
+  definir(v: string, classe?: '' | 'ok' | 'erro' | 'aviso'): void;
 }
 
 export function criarMetricas(pai: HTMLElement, rotulos: string[]): Metrica[] {
@@ -178,33 +214,79 @@ export function criarMetricas(pai: HTMLElement, rotulos: string[]): Metrica[] {
     const valor = el('div', { class: 'metrica-valor' }, '-');
     grade.appendChild(el('div', { class: 'metrica' }, el('div', { class: 'metrica-rotulo' }, r), valor));
     return {
-      definir(v: string, classe?: string) {
+      definir(v: string, classe = '') {
         valor.textContent = v;
-        valor.style.color = classe === 'erro' ? 'var(--erro)' : classe === 'ok' ? 'var(--ok)' : '';
+        valor.dataset.estado = classe;
       },
     };
   });
 }
 
-export function botao(rotulo: string, aoClicar: () => void, classe = 'botao', titulo = ''): HTMLButtonElement {
-  const b = el('button', { type: 'button', class: classe, title: titulo }, rotulo);
+export function botao(rotulo: string, aoClicar: () => void, classe = 'botao', titulo = '', ic?: NomeIcone): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: classe, title: titulo });
+  if (ic) b.appendChild(icone(ic, 15));
+  if (rotulo) b.appendChild(document.createTextNode(rotulo));
   b.addEventListener('click', aoClicar);
   return b;
 }
 
-let containerAvisos: HTMLElement | null = null;
+// Avisos (toasts)
 
-/** Mostra um aviso breve sobre o palco. */
-export function avisar(texto: string, tipo: '' | 'erro' | 'ok' = '', duracao = 2600): void {
-  containerAvisos ??= document.getElementById('avisos');
-  if (!containerAvisos) return;
-  const a = el('div', { class: `aviso ${tipo}` }, texto);
-  containerAvisos.appendChild(a);
-  while (containerAvisos.children.length > 3) containerAvisos.firstChild?.remove();
+export type TipoAviso = 'sucesso' | 'info' | 'aviso' | 'erro' | 'ok' | '';
+
+const ICONE_AVISO: Record<string, NomeIcone> = { sucesso: 'sucesso', info: 'info', aviso: 'aviso', erro: 'alerta' };
+
+/**
+ * Mostra um aviso breve no canto da tela. `acao` acrescenta um botão (por
+ * exemplo, "Desfazer"). Avisos com a mesma chave substituem o anterior.
+ */
+export function avisar(texto: string, tipo: TipoAviso = 'info', opcoes: { acao?: { rotulo: string; executar: () => void }; chave?: string; duracao?: number } = {}): void {
+  const t = tipo === 'ok' ? 'sucesso' : tipo === '' ? 'info' : tipo;
+  const container = document.getElementById('avisos');
+  if (!container) return;
+  if (opcoes.chave) container.querySelector(`[data-chave="${opcoes.chave}"]`)?.remove();
+  const a = el('div', { class: `aviso ${t}`, role: t === 'erro' ? 'alert' : 'status' }, icone(ICONE_AVISO[t], 17), el('span', { class: 'aviso-texto' }, texto));
+  if (opcoes.chave) a.dataset.chave = opcoes.chave;
+  if (opcoes.acao) {
+    const acao = opcoes.acao;
+    a.appendChild(botao(acao.rotulo, () => {
+      acao.executar();
+      a.remove();
+    }, 'aviso-acao'));
+  }
+  a.appendChild(botao('', () => a.remove(), 'aviso-fechar', 'Fechar', 'fechar'));
+  container.appendChild(a);
+  while (container.children.length > 4) container.firstChild?.remove();
   setTimeout(() => {
-    a.style.opacity = '0';
+    a.classList.add('saindo');
     setTimeout(() => a.remove(), 300);
-  }, duracao);
+  }, opcoes.duracao ?? (opcoes.acao ? 6000 : 3200));
+}
+
+/** Diálogo de confirmação próprio da página. */
+export function confirmar(titulo: string, texto: string, rotuloConfirmar = 'Confirmar', perigo = false): Promise<boolean> {
+  return new Promise((resolver) => {
+    const dialogo = el('dialog', { class: 'dialogo-confirmacao' });
+    const ok = botao(rotuloConfirmar, () => fechar(true), perigo ? 'botao perigo-cheio' : 'botao primario');
+    const cancelar = botao('Cancelar', () => fechar(false), 'botao');
+    dialogo.append(
+      el('h3', {}, icone(perigo ? 'aviso' : 'info', 18), titulo),
+      el('p', {}, texto),
+      el('div', { class: 'linha-botoes direita' }, cancelar, ok),
+    );
+    dialogo.addEventListener('cancel', (ev) => {
+      ev.preventDefault();
+      fechar(false);
+    });
+    function fechar(v: boolean) {
+      dialogo.close();
+      dialogo.remove();
+      resolver(v);
+    }
+    document.body.appendChild(dialogo);
+    dialogo.showModal();
+    cancelar.focus();
+  });
 }
 
 /** Baixa um arquivo de texto gerado no navegador. */
@@ -216,4 +298,5 @@ export function baixarArquivo(nome: string, conteudo: string, tipo = 'text/csv;c
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  avisar(`Arquivo ${nome} gerado.`, 'sucesso');
 }
