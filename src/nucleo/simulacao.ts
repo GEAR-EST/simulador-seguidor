@@ -119,6 +119,9 @@ export class Simulacao {
   erroMax = 0;
   /** Total de saídas (e contramãos) desde o início da simulação. */
   saidasTotais = 0;
+  /** Amostras do controlador e quantas tiveram alguma roda cortada pela saturação. */
+  amostrasControle = 0;
+  amostrasSaturadas = 0;
   readonly resultados: ResultadoVolta[] = [];
   serie: number[][] = [];
 
@@ -227,9 +230,19 @@ export class Simulacao {
     this.t += dt;
   }
 
+  /** Fração das amostras em que o motor não conseguiu entregar o comando (saturação). */
+  get fracaoSaturada(): number {
+    return this.amostrasControle > 0 ? this.amostrasSaturadas / this.amostrasControle : 0;
+  }
+
+  private saturouAgora = false;
+
   private limitarComando(v: number): number {
     const c = this.controle;
-    if (c.saturacaoAtiva) v = Math.max(-c.velocidadeMaxima, Math.min(c.velocidadeMaxima, v));
+    if (c.saturacaoAtiva && Math.abs(v) > c.velocidadeMaxima) {
+      v = Math.sign(v) * c.velocidadeMaxima;
+      this.saturouAgora = true;
+    }
     if (c.zonaMortaAtiva && Math.abs(v) < c.velocidadeMinima) v = 0;
     return v;
   }
@@ -239,8 +252,11 @@ export class Simulacao {
     const { erro, perdida } = calcularErro(this.leituras, this.robo.limiarLinha, this.estadoLinha);
     const saida = this.pid.passo(erro);
     const vb = this.controle.velocidadeBase;
+    this.saturouAgora = false;
     this.vEcmd = this.limitarComando(vb - saida.u);
     this.vDcmd = this.limitarComando(vb + saida.u);
+    this.amostrasControle++;
+    if (this.saturouAgora) this.amostrasSaturadas++;
 
     const tel = this.telemetria;
     tel.t = this.t;
