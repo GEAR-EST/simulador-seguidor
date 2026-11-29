@@ -5,6 +5,11 @@
  * Motores de primeira ordem: dv/dt = (v_cmd - v) / tau_m (integração exata)
  * Controlador PID discreto a cada T, com retentor de ordem zero:
  *   vE_cmd = v_base - u,  vD_cmd = v_base + u
+ *
+ * Fim de volta: completa, saída de pista (a carcaça não cobre mais a linha),
+ * contramão (o robô volta mais de 30 cm no sentido contrário) ou tempo esgotado.
+ * Uma volta que não se completa termina ali: no modo "repetir" o robô recomeça
+ * da largada; no modo "parar" a corrida acaba.
  */
 import { Aleatorio } from './aleatorio';
 import { NUM_SENSORES, type ParametrosControle, type ParametrosRobo } from './parametros';
@@ -13,16 +18,14 @@ import type { Pista, Pose } from './pista';
 import { calcularErro, carcacaSobreLinha, lerSensores, type EstadoLinha } from './sensores';
 
 export type EstadoVolta = 'aguardando' | 'em_volta' | 'concluida' | 'encerrada';
+export type MotivoFim = 'completa' | 'saida' | 'contramao' | 'tempo';
 
 export interface OpcoesSimulacao {
   semente: number;
   /** Guarda a série temporal da volta atual (para CSV e análise). */
   registrarSerie: boolean;
+  /** Depois de cada volta (completa ou não): recomeçar ou parar. */
   aoFimDaVolta: 'repetir' | 'parar';
-  /** Após uma saída, recoloca o robô sobre a linha no ponto em que estava. */
-  reposicionarAoSair: boolean;
-  /** Número de saídas a partir do qual a volta é encerrada como incompleta. */
-  maxSaidas: number;
   /** Tempo máximo para completar a volta (s). */
   tempoLimite: number;
 }
@@ -31,10 +34,11 @@ export const OPCOES_PADRAO: OpcoesSimulacao = {
   semente: 1,
   registrarSerie: false,
   aoFimDaVolta: 'parar',
-  reposicionarAoSair: true,
-  maxSaidas: 10,
   tempoLimite: Infinity,
 };
+
+/** Recuo máximo tolerado no sentido contrário ao da pista (m). */
+export const RECUO_CONTRAMAO = 0.3;
 
 export interface ResultadoVolta {
   numero: number;
@@ -42,10 +46,14 @@ export interface ResultadoVolta {
   tempo: number;
   erroRMS: number;
   erroMax: number;
+  /** Saídas de pista nesta volta (0 ou 1, pois a volta termina na saída). */
   saidas: number;
   completa: boolean;
-  /** Completa e sem nenhuma saída. */
+  /** Completa e sem saída. */
   valida: boolean;
+  motivo: MotivoFim;
+  /** Fração da volta percorrida no sentido certo, de 0 a 1. */
+  progresso: number;
 }
 
 /** Colunas da série temporal exportada em CSV. */
@@ -69,7 +77,7 @@ export interface Telemetria {
   perdida: boolean;
 }
 
-/** Ao fim desta distância antes do fim de uma pista aberta, o ensaio termina (m). */
+/** Ao chegar a esta distância do fim de uma pista aberta, o ensaio termina (m). */
 const MARGEM_FIM_ABERTA = 0.25;
 /** Distância entre o eixo e a linha de largada na posição inicial (m). */
 const RECUO_LARGADA = 0.15;
@@ -98,7 +106,9 @@ export class Simulacao {
   // Progresso ao longo da pista
   indice = 0;
   progresso = 0;
+  private progressoMax = 0;
   private alvoLargada = 0;
+  private inicioProgressoVolta = 0;
 
   // Volta
   estado: EstadoVolta = 'aguardando';
@@ -107,8 +117,7 @@ export class Simulacao {
   private somaE2 = 0;
   private amostras = 0;
   erroMax = 0;
-  saidas = 0;
-  /** Total de saídas desde o início da simulação. */
+  /** Total de saídas (e contramãos) desde o início da simulação. */
   saidasTotais = 0;
   readonly resultados: ResultadoVolta[] = [];
   serie: number[][] = [];
@@ -117,8 +126,6 @@ export class Simulacao {
   aoAmostrar: ((s: Simulacao) => void) | null = null;
   /** Chamado ao fim de cada volta (completa ou não). */
   aoFimDeVolta: ((r: ResultadoVolta) => void) | null = null;
-  /** Chamado quando o robô sai da pista. */
-  aoSair: ((s: Simulacao) => void) | null = null;
 
   private readonly rng: Aleatorio;
   private readonly estadoLinha: EstadoLinha = { ultimoLado: 1 };
@@ -148,9 +155,14 @@ export class Simulacao {
     this.x = p.x - desloc * Math.sin(p.theta);
     this.y = p.y + desloc * Math.cos(p.theta);
     this.theta = p.theta;
+    this.vE = this.vD = this.vEcmd = this.vDcmd = 0;
     this.indice = this.pista.indiceDe(s0);
     this.progresso = s0;
+    this.progressoMax = s0;
     this.alvoLargada = def.largada;
+    this.inicioProgressoVolta = def.largada;
+    this.pid.reiniciar();
+    this.estadoLinha.ultimoLado = 1;
   }
 
   get pose(): Pose {
@@ -168,6 +180,19 @@ export class Simulacao {
 
   get erroRMSAtual(): number {
     return this.amostras > 0 ? Math.sqrt(this.somaE2 / this.amostras) : 0;
+  }
+
+  /** Distância a percorrer numa volta (m). */
+  private get distanciaVolta(): number {
+    const p = this.pista;
+    return p.def.fechada ? p.comprimento : Math.max(1e-6, p.comprimento - MARGEM_FIM_ABERTA - p.def.largada);
+  }
+
+  /** Fração da volta atual já percorrida no sentido certo (0 a 1). */
+  get fracaoVolta(): number {
+    if (this.estado === 'aguardando') return 0;
+    const f = (this.progressoMax - this.inicioProgressoVolta) / this.distanciaVolta;
+    return Math.min(1, Math.max(0, f));
   }
 
   /** Avança a simulação pelo tempo indicado, ou até a volta terminar. */
@@ -241,7 +266,14 @@ export class Simulacao {
     }
 
     // Saída de pista: só é verificada quando nenhum sensor vê a linha.
-    if (perdida && !carcacaSobreLinha(this.pista, this.pose, this.robo)) this.registrarSaida();
+    if (perdida && !carcacaSobreLinha(this.pista, this.pose, this.robo)) {
+      this.interromper('saida');
+      return;
+    }
+    if (this.progresso < this.progressoMax - RECUO_CONTRAMAO) {
+      this.interromper('contramao');
+      return;
+    }
     if (this.aoAmostrar) this.aoAmostrar(this);
   }
 
@@ -256,13 +288,14 @@ export class Simulacao {
     }
     this.indice = novo;
     this.progresso += (delta * this.pista.comprimento) / (this.pista.n - 1);
+    if (this.progresso > this.progressoMax) this.progressoMax = this.progresso;
   }
 
   private atualizarVolta(erro: number): void {
     const pista = this.pista;
     if (this.estado === 'aguardando') {
       if (this.progresso >= this.alvoLargada) this.iniciarVolta();
-      else if (this.t > this.opcoes.tempoLimite) this.encerrar();
+      else if (this.t > this.opcoes.tempoLimite) this.interromper('tempo');
       return;
     }
     if (this.estado !== 'em_volta') return;
@@ -274,7 +307,7 @@ export class Simulacao {
       ? this.progresso >= this.alvoLargada + pista.comprimento
       : this.progresso >= pista.comprimento - MARGEM_FIM_ABERTA;
     if (chegou) {
-      const r = this.fecharVolta(true);
+      const r = this.fecharVolta('completa');
       if (this.opcoes.aoFimDaVolta === 'repetir' && pista.def.fechada) {
         this.alvoLargada += pista.comprimento;
         this.numeroVolta++;
@@ -284,57 +317,60 @@ export class Simulacao {
       }
       if (this.aoFimDeVolta) this.aoFimDeVolta(r);
     } else if (this.t - this.inicioVolta > this.opcoes.tempoLimite) {
-      this.encerrar();
+      this.interromper('tempo');
     }
   }
 
   private iniciarVolta(): void {
     this.estado = 'em_volta';
     this.inicioVolta = this.t;
+    this.inicioProgressoVolta = this.alvoLargada;
     this.somaE2 = 0;
     this.amostras = 0;
     this.erroMax = 0;
-    this.saidas = 0;
     if (this.numeroVolta > 1) this.serie = [];
   }
 
-  private fecharVolta(completa: boolean): ResultadoVolta {
+  private fecharVolta(motivo: MotivoFim): ResultadoVolta {
+    const completa = motivo === 'completa';
+    const saidas = motivo === 'saida' || motivo === 'contramao' ? 1 : 0;
     const r: ResultadoVolta = {
       numero: this.numeroVolta,
       tempo: completa ? this.t - this.inicioVolta : NaN,
       erroRMS: this.erroRMSAtual,
       erroMax: this.erroMax,
-      saidas: this.saidas,
+      saidas,
       completa,
-      valida: completa && this.saidas === 0,
+      valida: completa,
+      motivo,
+      progresso: completa ? 1 : this.fracaoVolta,
     };
     this.resultados.push(r);
     return r;
   }
 
-  /** Encerra a volta atual como incompleta. */
-  encerrar(): void {
+  /**
+   * Termina a volta atual sem completá-la. No modo "repetir" em circuito
+   * fechado, o robô volta à largada e começa uma nova volta; senão, a corrida acaba.
+   */
+  interromper(motivo: Exclude<MotivoFim, 'completa'>): void {
     if (!this.emAndamento) return;
-    const r = this.fecharVolta(false);
-    this.estado = 'encerrada';
+    if (motivo !== 'tempo') this.saidasTotais++;
+    const r = this.fecharVolta(motivo);
+    if (this.opcoes.aoFimDaVolta === 'repetir' && this.pista.def.fechada && motivo !== 'tempo') {
+      this.numeroVolta++;
+      this.posicionarInicio();
+      this.estado = 'aguardando';
+      this.serie = [];
+    } else {
+      this.estado = 'encerrada';
+    }
     if (this.aoFimDeVolta) this.aoFimDeVolta(r);
   }
 
-  private registrarSaida(): void {
-    this.saidas++;
-    this.saidasTotais++;
-    if (this.aoSair) this.aoSair(this);
-    if (!this.opcoes.reposicionarAoSair || this.saidas > this.opcoes.maxSaidas) {
-      this.encerrar();
-      return;
-    }
-    // Recoloca o robô sobre a linha, alinhado, no ponto em que estava.
-    const i = this.indice;
-    this.x = this.pista.xs[i];
-    this.y = this.pista.ys[i];
-    this.theta = this.pista.hs[i];
-    this.vE = this.vD = 0;
-    this.pid.reiniciar();
+  /** Encerra a corrida como incompleta (tempo esgotado). */
+  encerrar(): void {
+    this.interromper('tempo');
   }
 }
 
@@ -345,7 +381,7 @@ export function simularVolta(
   controle: ParametrosControle,
   opcoes: Partial<OpcoesSimulacao> = {},
 ): { resultado: ResultadoVolta; sim: Simulacao } {
-  const sim = new Simulacao(pista, robo, controle, { aoFimDaVolta: 'parar', ...opcoes });
+  const sim = new Simulacao(pista, robo, controle, { ...opcoes, aoFimDaVolta: 'parar' });
   const tLimite = Number.isFinite(sim.opcoes.tempoLimite) ? sim.opcoes.tempoLimite + 5 : 600;
   sim.executarAteFim(tLimite);
   if (sim.emAndamento) sim.encerrar();

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Aleatorio, mulberry32 } from '../src/nucleo/aleatorio';
 import { copiarControle, copiarRobo } from '../src/nucleo/parametros';
 import { Pista, type DefinicaoPista } from '../src/nucleo/pista';
-import { simularVolta } from '../src/nucleo/simulacao';
+import { Simulacao, simularVolta } from '../src/nucleo/simulacao';
 import facil from '../src/pistas/facil.json';
 
 const pista = new Pista(facil as DefinicaoPista);
@@ -34,7 +34,7 @@ describe('Simulação básica e reprodutibilidade', () => {
     const { resultado } = simularVolta(pista, copiarRobo(), copiarControle());
     expect(resultado.completa).toBe(true);
     expect(resultado.saidas).toBe(0);
-    expect(resultado.tempo).toBeGreaterThan(0.8 * pista.comprimento);
+    expect(resultado.tempo).toBeGreaterThan((0.8 * pista.comprimento) / copiarControle().velocidadeBase);
   });
 
   it('a volta é concluída com outros períodos de amostragem', () => {
@@ -42,5 +42,39 @@ describe('Simulação básica e reprodutibilidade', () => {
       const { resultado } = simularVolta(pista, copiarRobo(), copiarControle({ periodo }));
       expect(resultado.completa).toBe(true);
     }
+  });
+
+  it('ao sair da pista no modo parar, a corrida termina como incompleta', () => {
+    const { resultado, sim } = simularVolta(pista, copiarRobo(), copiarControle({ kp: 0, ki: 0, kd: 0 }));
+    expect(resultado.completa).toBe(false);
+    expect(resultado.motivo).toBe('saida');
+    expect(resultado.progresso).toBeGreaterThanOrEqual(0);
+    expect(resultado.progresso).toBeLessThan(1);
+    expect(sim.estado).toBe('encerrada');
+  });
+
+  it('ao sair da pista no modo repetir, o robô recomeça da largada', () => {
+    const sim = new Simulacao(pista, copiarRobo(), copiarControle({ kp: 0, ki: 0, kd: 0 }), { aoFimDaVolta: 'repetir' });
+    const inicio = { x: sim.x, y: sim.y };
+    let saiu = false;
+    sim.aoFimDeVolta = (r) => {
+      if (r.motivo === 'saida' && !saiu) {
+        saiu = true;
+        expect(sim.x).toBeCloseTo(inicio.x, 9);
+        expect(sim.y).toBeCloseTo(inicio.y, 9);
+      }
+    };
+    sim.executarAteFim(20);
+    expect(saiu).toBe(true);
+    expect(sim.numeroVolta).toBeGreaterThan(1);
+    expect(sim.emAndamento).toBe(true);
+  });
+
+  it('andar no sentido contrário encerra a volta', () => {
+    // Robô colocado de costas: o controle o mantém na linha, mas andando para trás na pista.
+    const sim = new Simulacao(pista, copiarRobo(), copiarControle({ kp: 1, kd: 0.02 }));
+    sim.theta += Math.PI;
+    sim.executarAteFim(10);
+    expect(sim.resultados.at(-1)?.motivo).toBe('contramao');
   });
 });
