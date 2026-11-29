@@ -2,6 +2,15 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [1.0.0] - 2026-11-29
+
+### Adicionado
+- Modo experimento E1 a E4, no painel Experimentos (Web Worker) e em `npm run experimentos`, com CSV e JSON de metadados.
+- Sintonia manual de referência documentada para os experimentos.
+- Aba Desafios: volta sem sair, menor tempo com recorde local e sequência só P, P + D e PID completo.
+- Testes de reprodutibilidade dos experimentos e de concordância com o critério de Routh.
+- README completo: modelo, estrutura do código, reprodução dos experimentos e limitações.
+
 ## [0.3.0] - 2026-11-29
 
 ### Adicionado
