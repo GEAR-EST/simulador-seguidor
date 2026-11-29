@@ -50,7 +50,7 @@ export interface ParametrosControle {
 export const PADRAO_ROBO: Readonly<ParametrosRobo> = Object.freeze({
   distanciaRodas: 0.16,
   diametroRoda: 0.032,
-  distanciaSensores: 0.1,
+  distanciaSensores: 0.15,
   espacamentoSensores: 0.009525,
   areaSensor: 0.004,
   suavizacaoSensor: 0.003,
@@ -69,9 +69,9 @@ export const PADRAO_CONTROLE: Readonly<ParametrosControle> = Object.freeze({
   kd: 0.01,
   periodo: 0.005,
   atraso: 1,
-  velocidadeBase: 1.0,
+  velocidadeBase: 1.5,
   saturacaoAtiva: true,
-  velocidadeMaxima: 2.5,
+  velocidadeMaxima: 3.5,
   zonaMortaAtiva: false,
   velocidadeMinima: 0.15,
 });
@@ -81,7 +81,7 @@ export const LIMITES = {
   distanciaSensores: [0.04, 0.25],
   periodo: [0.001, 0.02],
   atraso: [0, 5],
-  velocidadeBase: [0.2, 2.0],
+  velocidadeBase: [0.2, 4.0],
 } as const;
 
 /** Meia largura útil da barra: distância do centro ao sensor mais externo (m). */
