@@ -2,8 +2,12 @@
  * Algoritmo genético para sintonia do PID.
  *
  * Indivíduo: (Kp, Ki, Kd). Aptidão (menor é melhor):
- *   F = w_t (t_volta / t_ref) + w_e erro_RMS + penalidade * saídas
- * Volta incompleta dentro do tempo limite recebe a aptidão máxima.
+ *   volta completa:   F = w_t (t_volta / t_ref) + w_e erro_RMS
+ *   volta incompleta: F = 2 + (1 - fração da volta percorrida no sentido certo)
+ * Como w_t + w_e = 1, t_volta / t_ref fica perto de 1 e o erro RMS fica em [0, 1],
+ * toda volta completa tem F abaixo de 2: qualquer robô que termina a volta vence
+ * qualquer um que não termina, e entre os que não terminam vence quem foi mais longe.
+ * Sair da pista, andar na contramão ou esgotar o tempo encerram a avaliação.
  *
  * Operadores: seleção por torneio de 3, cruzamento por mistura aritmética
  * (alfa aleatório em [0, 1] por gene), mutação gaussiana com desvio
@@ -12,7 +16,7 @@
 import { Aleatorio, derivarSemente } from './aleatorio';
 import type { ParametrosControle, ParametrosRobo } from './parametros';
 import type { Pista } from './pista';
-import { Simulacao, tempoReferencia, type OpcoesSimulacao, type ResultadoVolta } from './simulacao';
+import { Simulacao, tempoReferencia, type MotivoFim, type OpcoesSimulacao, type ResultadoVolta } from './simulacao';
 
 export interface Genes {
   kp: number;
@@ -24,8 +28,10 @@ export const GENES: (keyof Genes)[] = ['kp', 'ki', 'kd'];
 
 export type Faixas = Record<keyof Genes, [number, number]>;
 
-/** Aptidão atribuída a voltas incompletas. */
-export const APTIDAO_MAXIMA = 1000;
+/** Base da aptidão de voltas incompletas. */
+export const APTIDAO_INCOMPLETA = 2;
+/** Pior aptidão possível: volta incompleta sem nenhum avanço. */
+export const APTIDAO_MAXIMA = APTIDAO_INCOMPLETA + 1;
 
 /** Faixa padrão, usada quando não há resultado de Ziegler-Nichols. */
 export const FAIXAS_PADRAO: Faixas = { kp: [0, 3], ki: [0, 10], kd: [0, 0.1] };
@@ -48,12 +54,8 @@ export interface ConfigAG {
   pesoTempo: number;
   /** Peso do erro RMS, w_e. */
   pesoErro: number;
-  /** Penalidade por saída de pista. */
-  penalidade: number;
   /** Tempo limite da volta como múltiplo de t_ref. */
   fatorTempoLimite: number;
-  /** Saídas a partir das quais a avaliação é encerrada como volta incompleta. */
-  maxSaidas: number;
 }
 
 export const CONFIG_AG_PADRAO: ConfigAG = {
@@ -68,9 +70,7 @@ export const CONFIG_AG_PADRAO: ConfigAG = {
   sementesIniciais: [],
   pesoTempo: 0.5,
   pesoErro: 0.5,
-  penalidade: 1,
   fatorTempoLimite: 3,
-  maxSaidas: 5,
 };
 
 /** Pesos a partir do controle "rápido <-> suave" (0 = só tempo, 1 = só erro). */
@@ -92,6 +92,9 @@ export interface Avaliacao {
   erroRMS: number;
   saidas: number;
   completa: boolean;
+  /** Fração da volta percorrida no sentido certo. */
+  progresso: number;
+  motivo: MotivoFim;
 }
 
 export interface ResultadoGeracao {
@@ -113,8 +116,6 @@ export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: Parame
   return {
     semente: derivarSemente(config.semente, 7919),
     tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, controle),
-    reposicionarAoSair: true,
-    maxSaidas: config.maxSaidas,
     aoFimDaVolta: 'parar',
     registrarSerie: false,
   };
@@ -126,9 +127,9 @@ export function criarSimulacaoAvaliacao(
   return new Simulacao(pista, robo, { ...controle, ...g }, opcoesAvaliacao(config, pista, controle));
 }
 
-export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG, 'pesoTempo' | 'pesoErro' | 'penalidade'>): number {
-  if (!r.completa) return APTIDAO_MAXIMA;
-  return config.pesoTempo * (r.tempo / tRef) + config.pesoErro * r.erroRMS + config.penalidade * r.saidas;
+export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG, 'pesoTempo' | 'pesoErro'>): number {
+  if (!r.completa) return APTIDAO_INCOMPLETA + (1 - Math.min(1, Math.max(0, r.progresso)));
+  return config.pesoTempo * (r.tempo / tRef) + config.pesoErro * r.erroRMS;
 }
 
 /** Avalia um indivíduo: simula uma volta e calcula a aptidão. */
@@ -147,6 +148,8 @@ export function avaliar(
     erroRMS: r.erroRMS,
     saidas: r.saidas,
     completa: r.completa,
+    progresso: r.progresso,
+    motivo: r.motivo,
   };
 }
 
@@ -319,7 +322,8 @@ export function linhasGeracoes(hist: ResultadoGeracao[]): Record<string, unknown
     melhor_kd: r.melhor.genes.kd,
     melhor_tempo_s: r.melhor.tempo,
     melhor_erro_rms: r.melhor.erroRMS,
-    melhor_saidas: r.melhor.saidas,
+    melhor_progresso: r.melhor.progresso,
+    melhor_motivo: r.melhor.motivo,
   }));
 }
 
@@ -330,7 +334,7 @@ export function linhasIndividuos(hist: ResultadoGeracao[]): Record<string, unkno
     r.populacao.forEach((p, i) =>
       linhas.push({
         geracao: r.geracao, posicao: i + 1, kp: p.genes.kp, ki: p.genes.ki, kd: p.genes.kd,
-        aptidao: p.aptidao, tempo_s: p.tempo, erro_rms: p.erroRMS, saidas: p.saidas, completa: p.completa,
+        aptidao: p.aptidao, tempo_s: p.tempo, erro_rms: p.erroRMS, progresso: p.progresso, motivo: p.motivo, completa: p.completa,
       }),
     );
   }
