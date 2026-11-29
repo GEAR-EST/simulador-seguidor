@@ -134,7 +134,7 @@ function tabelaResumo(linhas: Record<string, unknown>[]): HTMLElement {
     t.appendChild(
       el('tr', {}, ...cols.map((c) => {
         const v = l[c];
-        return el('td', {}, typeof v === 'number' ? (Number.isFinite(v) ? num(v, Math.abs(v) >= 100 ? 1 : 4) : '-') : typeof v === 'boolean' ? (v ? 'sim' : 'não') : String(v));
+        return el('td', {}, typeof v === 'number' ? (Number.isInteger(v) ? String(v) : Number.isFinite(v) ? num(v, Math.abs(v) >= 100 ? 1 : 4) : '-') : typeof v === 'boolean' ? (v ? 'sim' : 'não') : String(v));
       })),
     );
   }
