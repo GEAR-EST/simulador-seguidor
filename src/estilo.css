@@ -55,12 +55,13 @@ input {
   height: 56px;
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 0 16px;
+  gap: 12px;
+  padding: 0 14px;
   background: var(--superficie);
   border-bottom: 1px solid var(--borda);
   z-index: 10;
   white-space: nowrap;
+  overflow-x: auto;
 }
 
 .marca {
@@ -83,8 +84,8 @@ input {
 .cabecalho-grupo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-left: 16px;
+  gap: 6px;
+  padding-left: 12px;
   border-left: 1px solid var(--borda);
 }
 
