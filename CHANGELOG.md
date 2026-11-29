@@ -2,6 +2,32 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.1.0] - 2026-11-29
+
+### Adicionado
+- Robô Ideal ou Real no cabeçalho: o Real tem motor mais lento, mais ruído, atraso de 2 amostras, zona morta e rodas limitadas a 4 m/s.
+- Pistas Extrema A e B, com S, grampos e chicanes no raio mínimo e grade de cruzamentos.
+- AG: velocidade base como quarto gene opcional, gráfico de Pareto com todos os robôs avaliados, melhor PID em destaque, navegação geração a geração e cartão de treino com o estado da busca.
+- Vista de cima com zoom pela roda do mouse, acompanhamento do robô e botão Recentralizar.
+- Aviso de limite do motor e porcentagem do tempo com rodas saturadas na aba Pilotar.
+- Opção de apagar todos os dados salvos no navegador.
+
+### Alterado
+- Velocidade base até 8 m/s.
+- Ziegler-Nichols: Ku vem do ensaio mais perto da oscilação sustentada; Kp ensaiado até 200.
+- Faixa automática do AG: Kp até 5 Ku, Ki até 3 vezes e Kd até 15 vezes os ganhos PID de ZN.
+- A aba AG não roda sozinha ao ser aberta.
+- Tabela do Ziegler-Nichols explicada, com as equações em linhas e o botão Aplicado.
+- Tempos de volta registram todas as tentativas, inclusive no modo Parar e as inválidas, com botão Limpar.
+- Avisos no canto inferior esquerdo, no máximo 3; painel lateral mais largo (540 px).
+- A engrenagem abre em Aparência; Placa azul é o modelo padrão.
+
+### Removido
+- Aba Desafios.
+
+### Corrigido
+- Painel lateral recolhido ficava com 1 px e os ícones vazavam sobre a pista.
+
 ## [2.0.0] - 2026-11-29
 
 ### Alterado (incompatível)
