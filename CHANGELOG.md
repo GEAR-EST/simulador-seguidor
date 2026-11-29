@@ -2,6 +2,13 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [0.3.0] - 2026-11-29
+
+### Adicionado
+- Aba Algoritmo genético: faixa de busca sugerida por Ziegler-Nichols, população aleatória ou semeada, aptidão com controle rápido ou suave.
+- Avaliação em Web Worker; os melhores indivíduos correm semitransparentes na pista e o melhor em cor sólida.
+- Gráficos de convergência e de dispersão Kp x Kd, modo rápido e exportação CSV por geração e por indivíduo.
+
 ## [0.2.0] - 2026-11-29
 
 ### Adicionado
