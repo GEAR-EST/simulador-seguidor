@@ -1,0 +1,25 @@
+{
+  "id": "sintonia",
+  "nome": "Sintonia",
+  "descricao": "Reta de 6 m; o robô parte deslocado 15 mm para o lado. Usada pelo Ziegler-Nichols.",
+  "fechada": false,
+  "inicio": {
+    "x": 0.3,
+    "y": 0.3,
+    "angulo": 0
+  },
+  "segmentos": [
+    {
+      "tipo": "reta",
+      "comprimento": 6
+    }
+  ],
+  "largada": 0.3,
+  "placa": {
+    "xmin": 0,
+    "ymin": 0,
+    "xmax": 6.6,
+    "ymax": 0.6
+  },
+  "deslocamentoInicial": 0.015
+}

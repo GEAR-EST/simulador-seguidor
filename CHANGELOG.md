@@ -2,6 +2,17 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [0.2.0] - 2026-11-29
+
+### Adicionado
+- Pistas difícil (com dois cruzamentos) e de sintonia (reta com robô deslocado).
+- Validador das regras de pista e ferramenta de projeto que fecha o circuito.
+- Aba Ziegler-Nichols: busca automática animada, modo guiado e tabela do segundo método.
+- Histórico de voltas salvo no navegador, exportável em CSV.
+
+### Alterado
+- Leitura dos sensores com suavização gaussiana da borda da linha, o que deixa o erro quase linear com o desvio.
+
 ## [0.1.0] - 2026-11-29
 
 ### Adicionado

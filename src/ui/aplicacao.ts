@@ -10,8 +10,10 @@ import { avisar, el, num } from './componentes';
 import { CHAVES_ESTRUTURAIS, LojaParametros } from './estado';
 import { ModeloRobo } from './modeloRobo';
 
+import dificil from '../pistas/dificil.json';
 import facil from '../pistas/facil.json';
 import media from '../pistas/media.json';
+import sintonia from '../pistas/sintonia.json';
 
 export interface Corredor {
   sim: Simulacao;
@@ -27,6 +29,14 @@ export interface Atividade {
   quadro?(dt: number): void;
   /** Indica se a seleção de pista do cabeçalho pode ser usada. */
   permitePista?: boolean;
+  /** Não mostra avisos de fim de volta e de saída. */
+  silenciosa?: boolean;
+}
+
+export interface ResultadoZNSalvo {
+  ku: number;
+  pu: number;
+  origem: string;
 }
 
 export interface Aba {
@@ -38,7 +48,8 @@ export interface Aba {
   quadro?(dt: number): void;
 }
 
-const DEFINICOES_PISTAS: DefinicaoPista[] = [facil as DefinicaoPista, media as DefinicaoPista];
+const DEFINICOES_PISTAS = [facil, media, dificil, sintonia] as DefinicaoPista[];
+const CHAVE_ZN = 'seguidor.zn.v1';
 
 export class Aplicacao {
   readonly loja = new LojaParametros();
@@ -69,6 +80,9 @@ export class Aplicacao {
   readonly aoReiniciar = new Set<(s: Simulacao | null) => void>();
   readonly aoMudarEstado = new Set<() => void>();
   readonly aoMudarPista = new Set<() => void>();
+  readonly aoMudarZN = new Set<() => void>();
+  /** Último resultado de Ziegler-Nichols (usado também pelo AG). */
+  zn: ResultadoZNSalvo | null = null;
 
   constructor() {
     this.registrarPistas(DEFINICOES_PISTAS);
@@ -84,7 +98,23 @@ export class Aplicacao {
     this.ligarCabecalho();
     this.loja.aoMudar((c) => this.aoMudarParametro(c));
     this.reiniciarPilotar();
+    try {
+      const z = JSON.parse(localStorage.getItem(CHAVE_ZN) ?? 'null') as ResultadoZNSalvo | null;
+      if (z && Number.isFinite(z.ku) && Number.isFinite(z.pu)) this.zn = z;
+    } catch {
+      this.zn = null;
+    }
     requestAnimationFrame((t) => this.quadro(t));
+  }
+
+  definirZN(z: ResultadoZNSalvo | null): void {
+    this.zn = z;
+    try {
+      localStorage.setItem(CHAVE_ZN, JSON.stringify(z));
+    } catch {
+      // Sem armazenamento: o valor vale só nesta sessão.
+    }
+    for (const f of this.aoMudarZN) f();
   }
 
   registrarPistas(defs: DefinicaoPista[]): void {
@@ -150,6 +180,10 @@ export class Aplicacao {
     return this.atividade;
   }
 
+  get emPilotar(): boolean {
+    return this.atividade === this.atividadePilotar;
+  }
+
   exibirPista(p: Pista): void {
     this.pistaExibida = p;
     this.cena.definirPista(p);
@@ -186,11 +220,14 @@ export class Aplicacao {
     };
     sim.aoFimDeVolta = (r) => {
       for (const f of this.aoFimVolta) f(r, sim);
+      if (this.atividade.silenciosa) return;
       if (r.completa) avisar(`Volta ${r.numero} completa: ${num(r.tempo, 3)} s${r.valida ? '' : ' (inválida)'}`, r.valida ? 'ok' : 'erro');
       else avisar(`Volta ${r.numero} encerrada sem completar`, 'erro');
       if (this.atividade === this.atividadePilotar && !sim.emAndamento) this.pausar();
     };
-    sim.aoSair = () => avisar('Saída de pista: volta invalidada, robô recolocado sobre a linha', 'erro');
+    sim.aoSair = () => {
+      if (!this.atividade.silenciosa) avisar('Saída de pista: volta invalidada, robô recolocado sobre a linha', 'erro');
+    };
   }
 
   /** Cria uma simulação com os parâmetros atuais. */
