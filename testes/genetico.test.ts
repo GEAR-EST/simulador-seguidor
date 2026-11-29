@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  APTIDAO_INCOMPLETA, APTIDAO_MAXIMA, AlgoritmoGenetico, CONFIG_AG_PADRAO, aptidaoDe, avaliar, faixasDeReferencia, pesosDeSuavidade,
+  APTIDAO_INCOMPLETA, APTIDAO_MAXIMA, AlgoritmoGenetico, CONFIG_AG_PADRAO, aptidaoDe, avaliar, faixasDeZN, pesosDeSuavidade,
 } from '../src/nucleo/genetico';
 import { copiarControle, copiarRobo } from '../src/nucleo/parametros';
 import { Pista, type DefinicaoPista } from '../src/nucleo/pista';
@@ -29,15 +29,15 @@ describe('Teste 2: reprodutibilidade do AG', () => {
   });
 
   it('respeita a faixa de busca e a semeadura', () => {
-    const faixas = faixasDeReferencia({ kp: 1, ki: 2, kd: 0.02 });
+    const faixas = faixasDeZN(1, { kp: 0.6, ki: 2, kd: 0.02 });
     const semente = { kp: 0.8, ki: 1, kd: 0.01 };
     const ag = new AlgoritmoGenetico({ ...pequeno, faixas, sementesIniciais: [semente] }, pista, copiarRobo(), copiarControle());
     const g0 = ag.passo();
     expect(g0?.populacao.some((p) => p.genes.kp === semente.kp && p.genes.kd === semente.kd)).toBe(true);
     for (const p of g0?.populacao ?? []) {
-      expect(p.genes.kp).toBeLessThanOrEqual(3);
+      expect(p.genes.kp).toBeLessThanOrEqual(5);
       expect(p.genes.ki).toBeLessThanOrEqual(6);
-      expect(p.genes.kd).toBeLessThanOrEqual(0.06 + 1e-12);
+      expect(p.genes.kd).toBeLessThanOrEqual(0.3 + 1e-12);
     }
   });
 });
