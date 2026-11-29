@@ -54,6 +54,8 @@ export interface ResultadoVolta {
   motivo: MotivoFim;
   /** Fração da volta percorrida no sentido certo, de 0 a 1. */
   progresso: number;
+  /** Tempo decorrido na volta até ela terminar, completa ou não (s). */
+  duracao: number;
 }
 
 /** Colunas da série temporal exportada em CSV. */
@@ -360,6 +362,7 @@ export class Simulacao {
       valida: completa,
       motivo,
       progresso: completa ? 1 : this.fracaoVolta,
+      duracao: this.estado === 'em_volta' ? this.t - this.inicioVolta : 0,
     };
     this.resultados.push(r);
     return r;

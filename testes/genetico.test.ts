@@ -44,7 +44,7 @@ describe('Teste 2: reprodutibilidade do AG', () => {
 
 describe('Teste 6: a aptidão penaliza volta incompleta e saída de pista', () => {
   const base: ResultadoVolta = {
-    numero: 1, tempo: 8, erroRMS: 0.1, erroMax: 0.3, saidas: 0, completa: true, valida: true, motivo: 'completa', progresso: 1,
+    numero: 1, tempo: 8, erroRMS: 0.1, erroMax: 0.3, saidas: 0, completa: true, valida: true, motivo: 'completa', progresso: 1, duracao: 8,
   };
   const pesos = pesosDeSuavidade(0.5);
   const incompleta = (progresso: number, motivo: ResultadoVolta['motivo'] = 'saida'): ResultadoVolta => ({
