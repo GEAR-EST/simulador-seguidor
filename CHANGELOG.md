@@ -2,6 +2,27 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.0.0] - 2026-11-29
+
+### Alterado (incompatível)
+- Sair da pista ou andar na contramão termina a volta: em "Repetir" o robô recomeça da largada, em "Parar" a corrida acaba. O robô não é mais recolocado sobre a linha.
+- Aptidão do AG: volta incompleta vale 2 + (1 - fração percorrida); a penalidade por saída foi removida.
+- Os experimentos do artigo saíram do site e foram para a branch `artigo`.
+
+### Adicionado
+- Seis pistas novas, duas por nível, com grades de cruzamentos, laços, S e pentes de curvas em U.
+- Modo Básico (padrão) e Avançado.
+- Janela de configurações com simulação, robô, aparência, histórico, manual com glossário e equações, e créditos.
+- Robô 3D detalhado com cinco modelos prontos, cores e peças trocáveis.
+- Avisos de confirmação com desfazer, diálogo próprio de confirmação e legendas de gráfico clicáveis.
+- Painel lateral redimensionável e recolhível; ícones e equações em notação matemática.
+- AG: faixa automática no modo básico, gerações mostradas em sequência, cores por resultado e progresso de cada indivíduo.
+- Ziegler-Nichols: câmera que segue o ensaio e pista travada indicada no cabeçalho.
+
+### Alterado
+- Padrões: velocidade base 1,5 m/s (até 4 m/s), L = 150 mm, saturação em 3,5 m/s, Kp = 1,0 e Kd = 0,03.
+- Gráficos antes dos parâmetros; limites e tipos de controle revisados (semente e população como campo numérico).
+
 ## [1.0.0] - 2026-11-29
 
 ### Adicionado
