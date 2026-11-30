@@ -30,6 +30,15 @@ export function criarAbaZN(app: Aplicacao): Aba {
 
   const alertaRouth = el('div', { class: 'caixa-alerta oculto' });
   raiz.appendChild(alertaRouth);
+  const notaReal = el('div', { class: 'caixa-info oculto' }, icone('info', 18), el('div', {},
+    'Robô real: o atraso maior, o motor mais lento e o ruído reduzem a margem de estabilidade numa reta, então Ku sai pequeno. ',
+    'Uma curva fechada pede uma correção grande (Kp alto), e um Kp alto só fica estável na reta com um Kd forte. ',
+    'A tabela de Ziegler-Nichols dá um Kd pequeno (0,6 Ku vezes 0,125 Pu), por isso os ganhos de ZN costumam falhar no robô real. ',
+    'O algoritmo genético encontra Kp alto com Kd alto: compare os dois.'));
+  raiz.appendChild(notaReal);
+  const atualizarNotaReal = () => notaReal.classList.toggle('oculto', loja.valores.modoFisico !== 'real');
+  loja.aoMudar(atualizarNotaReal);
+  atualizarNotaReal();
 
   // Gráfico do ensaio
   const secGraf = criarSecao(raiz, 'Erro no ensaio');
