@@ -6,7 +6,7 @@
 import { objetosParaCSV } from '../../nucleo/csv';
 import {
   APTIDAO_INCOMPLETA, CONFIG_AG_PADRAO, FAIXAS_PADRAO, GENES, criarSimulacaoAvaliacao, faixasDeZN, fronteiraPareto, linhasGeracoes,
-  linhasIndividuos, pesosDeSuavidade, type Avaliacao, type ConfigAG, type Faixas, type Genes, type ResultadoGeracao,
+  linhasIndividuos, pesosDeSuavidade, testarRobustez, type Avaliacao, type ConfigAG, type Faixas, type Genes, type ResultadoGeracao, type Robustez,
 } from '../../nucleo/genetico';
 import { MODOS } from '../../nucleo/modos';
 import { tabelaZN } from '../../nucleo/zieglerNichols';
@@ -174,6 +174,7 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     campo('Elites', 'Melhores robôs copiados sem mudança para a próxima geração (menor que a população).', 0, 99, () => cfg.elites, (v) => (cfg.elites = Math.min(v, cfg.populacao - 1)), CONFIG_AG_PADRAO.elites, true),
     campo('Paciência', 'Para depois de tantas gerações sem melhora.', 1, 200, () => cfg.paciencia, (v) => (cfg.paciencia = v), CONFIG_AG_PADRAO.paciencia, true),
     campo('Semente', 'A mesma semente repete exatamente a mesma busca.', 0, 999999, () => cfg.semente, (v) => (cfg.semente = v), CONFIG_AG_PADRAO.semente, true),
+    campo('Sorteios de ruído por robô', 'Cada robô corre uma volta com cada sorteio e vale o pior resultado. Mais sorteios: ganhos mais confiáveis, busca mais lenta (1 a 5).', 1, 5, () => cfg.sementesAvaliacao, (v) => (cfg.sementesAvaliacao = v), CONFIG_AG_PADRAO.sementesAvaliacao, true),
   );
 
   // Faixa de busca
@@ -273,6 +274,7 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
   let pistaExecucao = app.pistaSelecionada;
   let modoExecucao = loja.valores.modoFisico;
   let exibida = -1;
+  const robustezes: Robustez[] = [];
   let assistindo = false;
   let correndo = false;
 
@@ -344,8 +346,9 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
         valor('Kp', num(b.genes.kp, 3), 'm/s'), valor('Ki', num(b.genes.ki, 3), 'm/s²'), valor('Kd', num(b.genes.kd, 4), 'm'),
         ...(b.genes.v !== undefined ? [valor('v base', num(b.genes.v, 2), 'm/s')] : [])),
       el('p', { class: 'texto-apoio', style: 'margin: 8px 0' },
-        `F = ${num(b.aptidao, 4)} (menor é melhor). `,
-        b.completa ? `Volta em ${num(b.tempo, 2)} s com erro RMS de ${num(b.erroRMS, 3)}.` : `Não completou: chegou a ${num(b.progresso * 100, 0)}% da volta.`),
+        `F = ${num(b.aptidao, 4)} (menor é melhor), o pior de ${b.sementesAvaliacao} sorteio(s) de ruído. `,
+        b.completa ? `Pior volta: ${num(b.tempo, 2)} s com erro RMS de ${num(b.erroRMS, 3)}.` : `Não completou em todos os sorteios: chegou a ${num(b.progresso * 100, 0)}% da volta no pior.`),
+      seloRobustez(robustezes[robustezes.length - 1]),
       btAplicar,
       ...(avisoTreino ? [avisoTreino] : []),
       el('p', { class: 'controle-ajuda', style: 'margin: 8px 0 0' }, `Treinado na pista ${pistaExecucao.def.nome}, robô ${MODOS[modoExecucao].nome.toLowerCase()}.`),
@@ -367,6 +370,17 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     }
     if (!configExecucao?.evoluirVelocidade && v.controle.velocidadeBase !== controleExecucao.velocidadeBase) lista.push('velocidade base');
     return lista;
+  }
+
+  /** Selo do teste de robustez: voltas completas com 20 sorteios de ruído novos. */
+  function seloRobustez(rb: Robustez | undefined): HTMLElement {
+    if (!rb) return el('span', {});
+    const taxa = rb.completas / rb.total;
+    const classe = taxa >= 0.9 ? 'caixa-ok' : 'caixa-alerta';
+    const texto = taxa >= 0.9
+      ? `Robusto: completou ${rb.completas} de ${rb.total} voltas com sorteios de ruído novos.`
+      : `Frágil: completou só ${rb.completas} de ${rb.total} voltas com sorteios de ruído novos. Na aba Pilotar ele pode falhar; tente mais sorteios por robô (modo avançado), uma velocidade menor ou o modo "suave".`;
+    return el('div', { class: classe, style: 'margin: 0 0 10px' }, icone(taxa >= 0.9 ? 'sucesso' : 'aviso', 18), el('div', {}, texto));
   }
 
   function aplicar(a: Avaliacao) {
@@ -411,6 +425,7 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     else delete faixas.v;
     configExecucao = { ...structuredClone(cfg), faixas, ...pesosDeSuavidade(suavidade), sementesIniciais: sementesIniciais() };
     historico.length = 0;
+    robustezes.length = 0;
     exibida = -1;
     selecionado = null;
     selecionadoTexto.textContent = 'Clique num ponto para ver os ganhos daquele robô.';
@@ -441,6 +456,7 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     }
     const r = m.resultado;
     historico.push(r);
+    robustezes.push(m.robustez);
     app.melhorAG = {
       genes: { ...r.melhor.genes },
       modo: modoExecucao,
@@ -493,9 +509,11 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
       const a = todos[p.id].a;
       selecionado = a;
       selecionadoTexto.innerHTML = '';
+      const rb = configExecucao ? testarRobustez(configExecucao, pistaExecucao, roboExecucao, controleExecucao, a.genes, 20) : null;
       selecionadoTexto.append(
         `Geração ${todos[p.id].geracao}: Kp ${num(a.genes.kp, 3)}, Ki ${num(a.genes.ki, 3)}, Kd ${num(a.genes.kd, 4)}${a.genes.v !== undefined ? `, v ${num(a.genes.v, 2)} m/s` : ''}. `,
-        a.completa ? `Volta em ${num(a.tempo, 2)} s, RMS ${num(a.erroRMS, 3)}, F = ${num(a.aptidao, 4)}. ` : `Não completou (${num(a.progresso * 100, 0)}%). `,
+        a.completa ? `Pior volta ${num(a.tempo, 2)} s, RMS ${num(a.erroRMS, 3)}, F = ${num(a.aptidao, 4)}. ` : `Não completou (${num(a.progresso * 100, 0)}%). `,
+        rb ? `Robustez: ${rb.completas} de ${rb.total} voltas com ruído novo. ` : '',
         botao('Aplicar estes ganhos', () => selecionado && aplicar(selecionado), 'botao pequeno'),
       );
     };
@@ -553,7 +571,7 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     const corredores: Corredor[] = [];
     for (let k = n - 1; k >= 0; k--) {
       const ind = r.populacao[k];
-      const sim = criarSimulacaoAvaliacao(configExecucao, pistaExecucao, roboExecucao, controleExecucao, ind.genes);
+      const sim = criarSimulacaoAvaliacao(configExecucao, pistaExecucao, roboExecucao, controleExecucao, ind.genes, ind.sementePior ?? 0);
       const modelo = k === 0
         ? app.modeloSolido
         : new ModeloRobo(roboExecucao, { fantasma: true, opacidade: 0.28, cor: ind.aptidao < APTIDAO_INCOMPLETA ? COR_COMPLETA : COR_INCOMPLETA, aparencia: app.aparencia.valor });

@@ -2,7 +2,7 @@
  * Worker do algoritmo genético: avalia a população em segundo plano, sem travar
  * a renderização, e envia o resultado de cada geração.
  */
-import { AlgoritmoGenetico, type ConfigAG, type ResultadoGeracao } from '../nucleo/genetico';
+import { AlgoritmoGenetico, testarRobustez, type ConfigAG, type ResultadoGeracao, type Robustez } from '../nucleo/genetico';
 import type { ParametrosControle, ParametrosRobo } from '../nucleo/parametros';
 import { Pista, type DefinicaoPista } from '../nucleo/pista';
 
@@ -11,7 +11,7 @@ export type MensagemParaAG =
   | { tipo: 'parar' };
 
 export type MensagemDoAG =
-  | { tipo: 'geracao'; resultado: ResultadoGeracao }
+  | { tipo: 'geracao'; resultado: ResultadoGeracao; robustez: Robustez }
   | { tipo: 'progresso'; avaliados: number; geracao: number }
   | { tipo: 'fim'; motivo: string };
 
@@ -25,7 +25,8 @@ escopo.onmessage = (ev) => {
     return;
   }
   const minha = ++execucao;
-  const ag = new AlgoritmoGenetico(m.config, new Pista(m.pista), m.robo, m.controle);
+  const pista = new Pista(m.pista);
+  const ag = new AlgoritmoGenetico(m.config, pista, m.robo, m.controle);
   ag.aoAvaliar = (n) => {
     if (n % 4 === 0) escopo.postMessage({ tipo: 'progresso', avaliados: n, geracao: ag.geracao + 1 });
   };
@@ -37,7 +38,9 @@ escopo.onmessage = (ev) => {
       escopo.postMessage({ tipo: 'fim', motivo });
       return;
     }
-    escopo.postMessage({ tipo: 'geracao', resultado: r });
+    // O melhor da geração passa por um teste com 20 sorteios de ruído novos.
+    const robustez = testarRobustez(ag.config, pista, m.robo, m.controle, r.melhor.genes, 20);
+    escopo.postMessage({ tipo: 'geracao', resultado: r, robustez });
     // Devolve o controle ao laço de eventos para receber um pedido de parada.
     setTimeout(passo, 0);
   };
