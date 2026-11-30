@@ -142,6 +142,15 @@ export class LojaParametros {
     this.notificar('modoFisico', 'sistema');
   }
 
+  /** Volta robô, controlador (menos os ganhos) e modo aos valores dados, como um passo de desfazer. */
+  restaurarParametros(robo: ParametrosRobo, controle: ParametrosControle, modo: ModoFisico): void {
+    this.pilha.push(this.copia());
+    this.ultimaChave = null;
+    const { kp, ki, kd } = this.valores.controle;
+    this.valores = { ...this.copia(), robo: { ...robo }, controle: { ...controle, kp, ki, kd }, modoFisico: modo };
+    this.notificar('estrutura', 'sistema');
+  }
+
   desfazer(): void {
     const anterior = this.pilha.pop();
     if (!anterior) return;
