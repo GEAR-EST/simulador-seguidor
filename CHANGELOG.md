@@ -2,6 +2,14 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.3.1] - 2026-11-30
+
+### Corrigido
+- Ganhos do AG que completavam a volta no treino e falhavam na aba Pilotar: cada robô agora corre com 3 sorteios de ruído (1 a 5 no modo avançado) e a aptidão é a do pior, para que vença quem funciona com qualquer ruído, não por sorte.
+
+### Adicionado
+- Teste de robustez: ao fim de cada geração, o melhor robô corre 20 voltas com sorteios de ruído novos; o cartão mostra quantas completou e avisa quando ele é frágil. O mesmo teste aparece ao clicar num ponto do gráfico de Pareto.
+
 ## [2.3.0] - 2026-11-30
 
 ### Adicionado
