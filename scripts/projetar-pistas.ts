@@ -17,6 +17,8 @@ import { validarPista } from '../src/nucleo/validador';
 type Item = ['R', number | '?'] | ['A', number, number];
 
 interface Projeto {
+  /** Comprimento máximo próprio (m); as pistas extremas podem passar dos 60 m das regras. */
+  comprimentoMaximo?: number;
   id: string;
   nome: string;
   descricao: string;
@@ -59,6 +61,15 @@ function zigueZague(raio: number, ang: number, perna: number, n: number): Item[]
     lado = -lado;
   }
   return itens;
+}
+
+/**
+ * Excursão: sai do percurso para um lado (lado = -1 direita, +1 esquerda), percorre
+ * uma perna, faz uma curva em U e volta pela mesma perna, retomando o rumo original.
+ * As pernas de ida e volta são iguais, então o desvio não muda a posição final.
+ */
+function excursao(lado: 1 | -1, raio: number, raioU: number, perna: Item[]): Item[] {
+  return [['A', raio, 90 * lado], ...perna, ['A', raioU, -180 * lado], ...perna, ['A', raio, 90 * lado]];
 }
 
 /** Sequência de curvas em S (ondas sem reta), com giro total nulo. */
@@ -244,8 +255,9 @@ const PROJETOS: Projeto[] = [
   },
   {
     id: 'extrema',
+    comprimentoMaximo: 90,
     nome: 'Extrema A',
-    descricao: 'Grade de cruzamentos, S e grampos no raio mínimo e chicanes curtas.',
+    descricao: 'Grade de cruzamentos, longas excursões de S e zigue-zague, grampos no raio mínimo e chicanes.',
     fechada: true,
     largada: 0.35,
     margem: 0.3,
@@ -264,6 +276,10 @@ const PROJETOS: Projeto[] = [
       ['A', 0.3, -90],
       ['R', 1.46],
       ...pente(0.25, 3.5, 2, 1),
+      ['R', 1.2],
+      ...excursao(-1, 0.3, 0.4, [['R', 0.5], ...ondas(0.1, 150, 12), ['R', 0.6]]),
+      ['R', 0.4],
+      ...excursao(-1, 0.3, 0.4, [['R', 0.5], ...zigueZague(0.1, 90, 0.3, 8), ['R', 0.6]]),
       ['R', '?'],
       ['A', 0.3, 90],
       ['R', 0.7],
@@ -282,8 +298,9 @@ const PROJETOS: Projeto[] = [
   },
   {
     id: 'extrema_b',
+    comprimentoMaximo: 90,
     nome: 'Extrema B',
-    descricao: 'Grade de oito cruzamentos, laço, grampos seguidos e chicanes no raio mínimo.',
+    descricao: 'Grade de oito cruzamentos, excursões de S e zigue-zague pelo meio, laço e grampos seguidos.',
     fechada: true,
     largada: 0.35,
     margem: 0.3,
@@ -295,7 +312,11 @@ const PROJETOS: Projeto[] = [
       ['R', 0.2],
       ...pente(0.25, 2.45, 1, 1),
       ['R', 0.4],
-      ...zigueZague(0.1, 90, 0.3, 10),
+      ...zigueZague(0.1, 90, 0.3, 4),
+      ['R', 0.6],
+      ...excursao(1, 0.3, 0.4, [['R', 0.3], ...ondas(0.1, 150, 6), ['R', 0.3]]),
+      ['R', 0.4],
+      ...excursao(1, 0.3, 0.4, [['R', 0.3], ...zigueZague(0.1, 90, 0.3, 4), ['R', 0.3]]),
       ['R', '?'],
       ['A', 0.3, 90],
       ['R', 0.7],
@@ -416,6 +437,7 @@ for (const p of PROJETOS) {
     },
   };
   if (p.deslocamentoInicial !== undefined) def.deslocamentoInicial = p.deslocamentoInicial;
+  if (p.comprimentoMaximo !== undefined) def.comprimentoMaximo = p.comprimentoMaximo;
   const r = validarPista(def);
   console.log(`  comprimento ${r.comprimento.toFixed(2)} m, placa ${def.placa.xmax} x ${def.placa.ymax} m, cruzamentos ${r.cruzamentos.length}`);
   for (const v of r.violacoes) console.log(`  VIOLAÇÃO: ${v}`);

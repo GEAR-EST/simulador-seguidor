@@ -27,7 +27,7 @@ describe('Teste 1: as pistas passam no validador de regras', () => {
       facil: [6, 13, 1], facil_b: [6, 13, 1],
       media: [17, 30, 2], media_b: [17, 30, 2],
       dificil: [45, 60, 4], dificil_b: [45, 60, 4],
-      extrema: [45, 60, 6], extrema_b: [45, 60, 6],
+      extrema: [45, 90, 6], extrema_b: [45, 90, 6],
     };
     for (const [id, [min, max, cruz]] of Object.entries(faixa)) {
       const r = validarPista(pistas[id]);
