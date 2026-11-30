@@ -60,16 +60,16 @@ export const PADRAO_ROBO: Readonly<ParametrosRobo> = Object.freeze({
 });
 
 /**
- * Ganhos padrão: uma sintonia manual de partida, apenas para o robô sair andando.
- * Não é resultado de nenhum experimento.
+ * Ganhos padrão: só o termo P, fraco de propósito. É a linha de base que o
+ * estudante deve superar sintonizando o PID. Não é resultado de nenhum experimento.
  */
 export const PADRAO_CONTROLE: Readonly<ParametrosControle> = Object.freeze({
-  kp: 1.0,
+  kp: 0.5,
   ki: 0,
-  kd: 0.03,
+  kd: 0,
   periodo: 0.005,
   atraso: 1,
-  velocidadeBase: 1.5,
+  velocidadeBase: 1.0,
   saturacaoAtiva: true,
   velocidadeMaxima: 8.0,
   zonaMortaAtiva: false,
