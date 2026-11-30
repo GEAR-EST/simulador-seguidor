@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AlgoritmoGenetico, avaliar, CONFIG_AG_PADRAO, faixasDeZN, fronteiraPareto, genesAtivos } from '../src/nucleo/genetico';
+import { AlgoritmoGenetico, avaliar, CONFIG_AG_PADRAO, FAIXAS_PADRAO, fronteiraPareto, genesAtivos } from '../src/nucleo/genetico';
 import { MODOS } from '../src/nucleo/modos';
 import { copiarControle, copiarRobo } from '../src/nucleo/parametros';
 import { Pista, type DefinicaoPista } from '../src/nucleo/pista';
@@ -12,7 +12,7 @@ const facil = carregar('facil');
 const sintonia = carregar('sintonia');
 
 describe('Velocidade como quarto gene do AG', () => {
-  const faixas = { ...faixasDeZN(1, { kp: 0.6, ki: 2, kd: 0.02 }), v: [0.8, 3] as [number, number] };
+  const faixas = { kp: [0, 5] as [number, number], ki: [0, 6] as [number, number], kd: [0, 0.3] as [number, number], v: [0.8, 3] as [number, number] };
 
   it('só entra quando ligada', () => {
     expect(genesAtivos({ evoluirVelocidade: false, faixas })).toEqual(['kp', 'ki', 'kd']);
@@ -46,12 +46,10 @@ describe('Fronteira de Pareto', () => {
   });
 });
 
-describe('Faixa automática a partir do ZN', () => {
-  it('Kp até 5 Ku, Ki até 3 vezes e Kd até 15 vezes a linha PID', () => {
-    const f = faixasDeZN(2, { kp: 1.2, ki: 4, kd: 0.01 });
-    expect(f.kp[1]).toBeCloseTo(10);
-    expect(f.ki[1]).toBeCloseTo(12);
-    expect(f.kd[1]).toBeCloseTo(0.15);
+describe('Faixa de busca fixa', () => {
+  it('Kp de 0 a 10, Ki de 0 a 30 e Kd de 0 a 0,5, e é a faixa padrão do AG', () => {
+    expect(FAIXAS_PADRAO).toEqual({ kp: [0, 10], ki: [0, 30], kd: [0, 0.5] });
+    expect(CONFIG_AG_PADRAO.faixas).toEqual(FAIXAS_PADRAO);
   });
 });
 
