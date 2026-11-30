@@ -44,7 +44,22 @@ export function sigla(texto: string, significado: string): HTMLElement {
   return el('abbr', { title: significado }, texto);
 }
 
+let verificadorTrava: (chave: string) => boolean = () => false;
+const controlesComChave: { chave: string; atualizar: () => void }[] = [];
+
+/** Define quem diz se uma chave está travada e atualiza os controles. */
+export function definirVerificadorTrava(f: (chave: string) => boolean): void {
+  verificadorTrava = f;
+  atualizarTravas();
+}
+
+export function atualizarTravas(): void {
+  for (const c of controlesComChave) c.atualizar();
+}
+
 export interface DefControle {
+  /** Chave do parâmetro, para desabilitar o controle quando travado. */
+  chave?: string;
   rotulo: string;
   unidade?: string;
   ajuda: string;
@@ -127,6 +142,14 @@ export function criarControle(pai: HTMLElement, d: DefControle): Controle {
   padrao.addEventListener('click', () => aplicar(d.padrao()));
 
   function atualizar() {
+    if (d.chave) {
+      const t = verificadorTrava(d.chave);
+      campo.disabled = t;
+      if (deslizante) deslizante.disabled = t;
+      padrao.disabled = t;
+      raiz.classList.toggle('desabilitado', t);
+      raiz.title = t ? 'Fixo durante a temporada do campeonato' : '';
+    }
     const v = d.obter();
     if (document.activeElement !== campo) {
       campo.value = num(v * escala, d.inteiro ? 0 : casas);
@@ -136,6 +159,7 @@ export function criarControle(pai: HTMLElement, d: DefControle): Controle {
     padrao.classList.toggle('alterado', Math.abs(v - d.padrao()) > 1e-12);
   }
   atualizar();
+  if (d.chave) controlesComChave.push({ chave: d.chave, atualizar });
   return {
     raiz,
     atualizar,
@@ -155,6 +179,7 @@ export function criarInterruptor(
   obter: () => boolean,
   definir: (v: boolean) => void,
   avancado = false,
+  chave?: string,
 ): Controle {
   const raiz = el('div', { class: `controle${avancado ? ' avancado' : ''}` });
   const caixa = el('input', { type: 'checkbox', role: 'switch' });
@@ -163,8 +188,14 @@ export function criarInterruptor(
   pai.appendChild(raiz);
   const atualizar = () => {
     caixa.checked = obter();
+    if (chave) {
+      const t = verificadorTrava(chave);
+      caixa.disabled = t;
+      raiz.classList.toggle('desabilitado', t);
+    }
   };
   atualizar();
+  if (chave) controlesComChave.push({ chave, atualizar });
   return {
     raiz,
     atualizar,

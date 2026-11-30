@@ -2,6 +2,23 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.2.0] - 2026-11-30
+
+### Adicionado
+- Aba Campeonato: níveis prontos, condições travadas na temporada, equipes Base, Manual, Ziegler-Nichols e AG, oito etapas em sequência, placar, retentativas, troféus para a corrida limpa e recordes.
+- Aviso no AG quando o robô mudou desde o treino, com opção de voltar ao robô do treino.
+- Explicação, na aba ZN, de por que os ganhos de Ziegler-Nichols falham no robô real.
+
+### Alterado
+- Ganhos padrão viram a linha de base: Kp 0,5, Ki 0, Kd 0 a 1 m/s.
+- Pistas extremas maiores, com excursões pelo meio da placa (Extrema A com 78,9 m, Extrema B com 60,8 m).
+- Câmera com zoom e câmera que segue acompanham o robô mais rápido.
+- Glossário do manual com linhas separando as células.
+
+### Corrigido
+- Busca automática do ZN ficava ensaiando Kp = 0 quando o primeiro ensaio já não amortecia (por exemplo, a 2,5 m/s); agora desce Kp, ajusta a duração do ensaio e tem limite de ensaios. A reta de sintonia passou a ter 30 m.
+- Uma volta completa podia ter aptidão maior que 2 com a velocidade evoluindo; o termo de tempo agora é limitado.
+
 ## [2.1.0] - 2026-11-29
 
 ### Adicionado

@@ -331,6 +331,13 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     const valor = (rotulo: string, v: string, un = '') => el('div', { class: 'valor-grande' }, el('span', {}, rotulo), el('strong', {}, v), el('small', {}, un));
     const aplicado = Math.abs(loja.valores.controle.kp - b.genes.kp) < 1e-9 && Math.abs(loja.valores.controle.kd - b.genes.kd) < 1e-9 && Math.abs(loja.valores.controle.ki - b.genes.ki) < 1e-9;
     const btAplicar = botao(aplicado ? 'Aplicado' : 'Aplicar na aba Pilotar', () => aplicar(b), `botao ${aplicado ? 'aplicado' : 'primario'}`, '', aplicado ? 'sucesso' : 'iniciar');
+    const diferencas = diferencasDoTreino();
+    const avisoTreino = diferencas.length === 0 ? null : el('div', { class: 'caixa-alerta', style: 'margin: 10px 0 0' }, icone('aviso', 18), el('div', {},
+      `O robô mudou desde o treino (${diferencas.join(', ')}). Estes ganhos foram otimizados para o robô do treino e podem falhar no atual. `,
+      botao('Voltar ao robô do treino', () => {
+        loja.restaurarParametros(roboExecucao, controleExecucao, modoExecucao);
+        avisar('Robô e controlador voltaram aos valores do treino.', 'sucesso', { acao: { rotulo: 'Desfazer', executar: () => loja.desfazer() } });
+      }, 'botao pequeno')));
     cartaoMelhor.append(
       el('div', { class: 'linha-titulo' }, el('strong', {}, icone('trofeu', 16), 'Melhor PID encontrado'), el('span', { class: 'etiqueta metodo-ag' }, `geração ${r.geracao}`)),
       el('div', { class: 'valores-grandes' },
@@ -340,7 +347,26 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
         `F = ${num(b.aptidao, 4)} (menor é melhor). `,
         b.completa ? `Volta em ${num(b.tempo, 2)} s com erro RMS de ${num(b.erroRMS, 3)}.` : `Não completou: chegou a ${num(b.progresso * 100, 0)}% da volta.`),
       btAplicar,
+      ...(avisoTreino ? [avisoTreino] : []),
+      el('p', { class: 'controle-ajuda', style: 'margin: 8px 0 0' }, `Treinado na pista ${pistaExecucao.def.nome}, robô ${MODOS[modoExecucao].nome.toLowerCase()}.`),
     );
+  }
+
+  /** Parâmetros do robô e do controlador (fora os ganhos) que mudaram desde o treino. */
+  function diferencasDoTreino(): string[] {
+    const v = loja.valores;
+    const lista: string[] = [];
+    if (v.modoFisico !== modoExecucao) lista.push(`robô ${MODOS[v.modoFisico].nome.toLowerCase()} em vez de ${MODOS[modoExecucao].nome.toLowerCase()}`);
+    const nomesRobo: Record<string, string> = { tauMotor: 'motor', ruidoSensor: 'ruído', distanciaSensores: 'L', distanciaRodas: 'b', espacamentoSensores: 'sensores', areaSensor: 'sensores', suavizacaoSensor: 'sensores', limiarLinha: 'limiar' };
+    for (const [k, nome] of Object.entries(nomesRobo)) {
+      if ((v.robo as unknown as Record<string, number>)[k] !== (roboExecucao as unknown as Record<string, number>)[k] && !lista.includes(nome)) lista.push(nome);
+    }
+    const nomesCtrl: Record<string, string> = { periodo: 'período T', atraso: 'atraso d', saturacaoAtiva: 'saturação', velocidadeMaxima: 'saturação', zonaMortaAtiva: 'zona morta', velocidadeMinima: 'zona morta' };
+    for (const [k, nome] of Object.entries(nomesCtrl)) {
+      if ((v.controle as unknown as Record<string, unknown>)[k] !== (controleExecucao as unknown as Record<string, unknown>)[k] && !lista.includes(nome)) lista.push(nome);
+    }
+    if (!configExecucao?.evoluirVelocidade && v.controle.velocidadeBase !== controleExecucao.velocidadeBase) lista.push('velocidade base');
+    return lista;
   }
 
   function aplicar(a: Avaliacao) {
@@ -367,6 +393,11 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
 
   function iniciar() {
     if ((semeadura === 'zn' || semeadura === 'ambos') && !app.zn) avisar('Ainda não há resultado de Ziegler-Nichols: a semente de ZN foi ignorada.', 'aviso');
+    if (loja.emTemporada && cfg.evoluirVelocidade) {
+      cfg.evoluirVelocidade = false;
+      atualizar();
+      avisar('Na temporada do campeonato a velocidade é fixa: a velocidade não vai evoluir.', 'aviso');
+    }
     sugerirFaixas();
     worker?.terminate();
     worker = new Worker(new URL('../../trabalhadores/ag.worker.ts', import.meta.url), { type: 'module' });
@@ -410,6 +441,13 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     }
     const r = m.resultado;
     historico.push(r);
+    app.melhorAG = {
+      genes: { ...r.melhor.genes },
+      modo: modoExecucao,
+      velocidadeBase: r.melhor.genes.v ?? controleExecucao.velocidadeBase,
+      velocidadeEvoluiu: !!configExecucao?.evoluirVelocidade,
+      pista: pistaExecucao.def.id,
+    };
     gConv.adicionarPonto(sMelhor, r.geracao, r.melhor.aptidao);
     gConv.adicionarPonto(sMedia, r.geracao, r.mediaCompletas);
     progresso.textContent = `Geração ${r.geracao}: ${r.completas} de ${r.populacao.length} completaram a volta. ${r.avaliados} robôs avaliados. Sem melhora há ${r.geracoesSemMelhora} geração(ões).`;

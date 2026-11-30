@@ -30,6 +30,8 @@ export interface DefinicaoPista {
   placa: Retangulo;
   /** Deslocamento lateral inicial do robô em metros (positivo para a esquerda). */
   deslocamentoInicial?: number;
+  /** Comprimento máximo próprio (m), para pistas de treino além das regras usuais. */
+  comprimentoMaximo?: number;
 }
 
 export interface Pose {

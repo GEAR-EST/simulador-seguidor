@@ -179,6 +179,12 @@ export interface ConfigBusca {
   precisao: number;
   /** Número máximo de ensaios de refinamento por bissecção. */
   refinamentos: number;
+  /** Menor Kp ensaiado ao descer, quando o primeiro ensaio já não amortece. */
+  kpMinimo: number;
+  /** Limite total de ensaios, para a busca nunca ficar sem fim. */
+  maxEnsaios: number;
+  /** Duração máxima de um ensaio quando ela cresce para caber mais ciclos (s). */
+  duracaoMaxima: number;
   semente: number;
   /** Duração de cada ensaio (s). */
   duracao: number;
@@ -191,6 +197,9 @@ export const BUSCA_PADRAO: ConfigBusca = {
   kpMaximo: 200,
   precisao: 0.02,
   refinamentos: 12,
+  kpMinimo: 0.03,
+  maxEnsaios: 45,
+  duracaoMaxima: 12,
   semente: 7,
   duracao: DURACAO_ENSAIO,
   analise: {},
@@ -220,9 +229,16 @@ export class BuscaGanhoCritico {
   resultado: ResultadoZN | null = null;
   /** Ensaio escolhido como ganho crítico. */
   melhorEnsaio: Ensaio | null = null;
+  /**
+   * Duração do próximo ensaio (s). Cresce quando a oscilação é lenta, para que
+   * cada ensaio mostre pelo menos 6 ciclos e a classificação seja confiável.
+   */
+  duracaoProximo: number;
+  private repetirKp: number | null = null;
 
   constructor(config: Partial<ConfigBusca> = {}) {
     this.config = { ...BUSCA_PADRAO, ...config };
+    this.duracaoProximo = this.config.duracao;
   }
 
   /** Fase atual, para exibição. */
@@ -233,18 +249,34 @@ export class BuscaGanhoCritico {
 
   proximoKp(): number | null {
     if (this.resultado) return null;
+    if (this.repetirKp !== null) return this.repetirKp;
     if (this.tentativas.length === 0) return this.config.kpInicial;
     if (!this.alto) return this.baixo * this.config.fator;
+    // Ainda sem ensaio que amorteça: desce Kp a partir do menor que não amorteceu.
+    if (this.baixo === 0) return this.alto.kp / this.config.fator;
     return Math.sqrt(this.baixo * this.alto.kp);
   }
 
   registrar(ensaio: Ensaio): void {
+    // Oscilação lenta demais para a duração do ensaio: repete o mesmo Kp com mais tempo.
+    const duracaoEnsaio = ensaio.t.length ? ensaio.t[ensaio.t.length - 1] : 0;
+    const poucosCiclos = Number.isFinite(ensaio.periodo) && ensaio.periodo * 6 > duracaoEnsaio;
+    if (this.repetirKp === null && poucosCiclos && this.duracaoProximo < this.config.duracaoMaxima - 1e-9) {
+      this.duracaoProximo = Math.min(this.config.duracaoMaxima, Math.ceil(ensaio.periodo * 7));
+      this.repetirKp = ensaio.kp;
+      return;
+    }
+    this.repetirKp = null;
     this.tentativas.push(ensaio);
     if (this.alto) this.refinos++;
     const naoAmortece = ensaio.classificacao === 'sustentada' || ensaio.classificacao === 'cresce';
+    if (this.tentativas.length >= this.config.maxEnsaios) {
+      this.finalizar(false, NaN, NaN, `A busca parou depois de ${this.config.maxEnsaios} ensaios sem chegar a um resultado.`);
+      return;
+    }
     if (naoAmortece) {
-      if (this.tentativas.length === 1 && ensaio.classificacao === 'cresce') {
-        this.finalizar(false, NaN, NaN, 'A resposta já cresce com o menor ganho ensaiado: não há ganho crítico.');
+      if (this.baixo === 0 && ensaio.kp / this.config.fator < this.config.kpMinimo) {
+        this.finalizar(false, NaN, NaN, 'Mesmo com Kp muito pequeno a oscilação não diminui: não há ganho crítico (o robô é instável com só o termo P).');
         return;
       }
       if (!this.alto || ensaio.kp < this.alto.kp) this.alto = ensaio;
@@ -252,7 +284,7 @@ export class BuscaGanhoCritico {
       this.baixo = Math.max(this.baixo, ensaio.kp);
     }
 
-    if (this.alto) {
+    if (this.alto && this.baixo > 0) {
       const estreito = this.alto.kp / Math.max(this.baixo, 1e-12) <= 1 + this.config.precisao;
       if (estreito || this.refinos >= this.config.refinamentos) {
         // Melhor ensaio: o de razão por ciclo mais perto de 1 (oscilação mais próxima de
@@ -294,7 +326,7 @@ export function buscarGanhoCritico(
   const busca = new BuscaGanhoCritico(config);
   let kp = busca.proximoKp();
   while (kp !== null) {
-    busca.registrar(executarEnsaio(pistaSintonia, robo, controle, kp, busca.config.semente, busca.config.analise, busca.config.duracao));
+    busca.registrar(executarEnsaio(pistaSintonia, robo, controle, kp, busca.config.semente, busca.config.analise, busca.duracaoProximo));
     kp = busca.proximoKp();
   }
   return busca.resultado as ResultadoZN;
