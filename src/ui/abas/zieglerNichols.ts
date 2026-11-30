@@ -30,6 +30,15 @@ export function criarAbaZN(app: Aplicacao): Aba {
 
   const alertaRouth = el('div', { class: 'caixa-alerta oculto' });
   raiz.appendChild(alertaRouth);
+  const notaReal = el('div', { class: 'caixa-info oculto' }, icone('info', 18), el('div', {},
+    'Robô real: o atraso maior, o motor mais lento e o ruído reduzem a margem de estabilidade numa reta, então Ku sai pequeno. ',
+    'Uma curva fechada pede uma correção grande (Kp alto), e um Kp alto só fica estável na reta com um Kd forte. ',
+    'A tabela de Ziegler-Nichols dá um Kd pequeno (0,6 Ku vezes 0,125 Pu), por isso os ganhos de ZN costumam falhar no robô real. ',
+    'O algoritmo genético encontra Kp alto com Kd alto: compare os dois.'));
+  raiz.appendChild(notaReal);
+  const atualizarNotaReal = () => notaReal.classList.toggle('oculto', loja.valores.modoFisico !== 'real');
+  loja.aoMudar(atualizarNotaReal);
+  atualizarNotaReal();
 
   // Gráfico do ensaio
   const secGraf = criarSecao(raiz, 'Erro no ensaio');
@@ -130,7 +139,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
     const ku = lerNumero(campoKu.value);
     const pu = lerNumero(campoPu.value);
     if (Number.isFinite(ku) && ku > 0 && Number.isFinite(pu) && pu > 0) {
-      app.definirZN({ ku, pu, origem: 'digitado' });
+      app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku, pu, origem: 'digitado' });
       avisar('Ku e Pu atualizados.', 'sucesso');
     } else {
       avisar('Ku e Pu devem ser números maiores que zero.', 'aviso');
@@ -271,7 +280,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
     if (kp === null) {
       const res = busca.resultado;
       if (res?.encontrado) {
-        app.definirZN({ ku: res.ku, pu: res.pu, origem: 'busca automática' });
+        app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku: res.ku, pu: res.pu, origem: 'busca automática' });
         pararAuto(`Concluído: Ku = ${num(res.ku, 3)} m/s e Pu = ${num(res.pu, 4)} s.`, 'sucesso');
       } else {
         pararAuto(`Sem ganho crítico. ${res?.motivo ?? ''}`, 'aviso');
@@ -336,7 +345,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
 
   function marcarSustentada() {
     if (!ultimoGuiado) return;
-    app.definirZN({ ku: ultimoGuiado.kp, pu: ultimoGuiado.periodo, origem: 'passo a passo' });
+    app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku: ultimoGuiado.kp, pu: ultimoGuiado.periodo, origem: 'passo a passo' });
     passoGuiado = 4;
     atualizarPassos();
     avisar('Ku e Pu registrados. Escolha uma linha da tabela.', 'sucesso');

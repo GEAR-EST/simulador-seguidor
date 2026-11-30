@@ -48,6 +48,7 @@ Fluxo do repositório: Conventional Commits sem coautoria; gitflow com `feature/
 | --- | --- |
 | Pilotar | Gráficos de e(t) e das parcelas P, I e D (clique na legenda para esconder uma curva), sensores, métricas da volta (incluindo o tempo com motor saturado), ganhos Kp, Ki, Kd e velocidade base (até 8 m/s, com aviso de limite do motor), tempos de todas as tentativas (válidas e inválidas) e CSV da série. |
 | Ziegler-Nichols | Busca automática do ganho crítico (cada ensaio animado, câmera seguindo o robô; Ku vem do ensaio mais perto da oscilação sustentada), modo passo a passo, tabela explicada com botão Aplicar (que vira Aplicado) e aviso quando L < tau_m v. |
+| Campeonato | Temporada com nível pronto (Iniciante: ideal a 1 m/s; Competidor: ideal a 1,5 m/s; Profissional: real a 1,2 m/s), condições travadas e sintonia só nas pistas fáceis e médias. Quatro equipes (Base, Manual, Ziegler-Nichols e AG) correm as oito etapas em sequência com os mesmos ganhos; placar por etapa, retentativas e troféu (bronze, prata ou ouro) só para a corrida limpa; recordes salvos no navegador. |
 | Algoritmo genético | Cartão de treino com pista, velocidade, robô e estado da busca (nenhuma, ao vivo, concluída ou interrompida); melhor PID em destaque; navegação geração a geração na pista (nada roda sem pedir); gráfico de Pareto com todos os robôs avaliados (tempo x erro RMS, fronteira de Pareto e o melhor por F; clique num ponto para aplicar os ganhos); convergência; velocidade como quarto gene opcional; CSV. No Básico, a faixa de busca é automática. |
 
 **Engrenagem:** Aparência (cinco modelos prontos, com a Placa azul como padrão; cores e peças: 2 ou 4 rodas, barra reta ou curva, ventoinha, haste dupla ou vazada, asas), Simulação, Robô (com a condição de Routh), Histórico de voltas (CSV e apagar), Manual (passo a passo, glossário de siglas e equações) e Sobre (créditos, link do repositório e opção de apagar todos os dados salvos no navegador).
@@ -61,7 +62,7 @@ Toda alteração gera um aviso de confirmação; alterações de parâmetro traz
 - Barra de 8 sensores a L = 150 mm do eixo (40 a 250 mm), espaçamento de 9,525 mm. Cada sensor mede a fração de um quadrado de 4 mm coberta pela linha de 19 mm, com a borda suavizada por uma gaussiana de 3 mm. Ruído gaussiano ajustável.
 - Erro normalizado `e` em [-1, 1] pela média ponderada dos sensores, positivo com a linha à esquerda. Com a linha perdida, vale +1 ou -1 conforme o último lado visto.
 - PID discreto: `u[k] = Kp e[k] + Ki T soma(e) + Kd (e[k] - e[k-1]) / T`, `vE = v_base - u`, `vD = v_base + u`, com atraso de d amostras, saturação e zona morta opcionais, sem anti-acúmulo do integrador.
-- Padrões: v_base = 1,5 m/s (0,2 a 8 m/s), robô Ideal (rodas até 8 m/s), Kp = 1,0, Ki = 0, Kd = 0,03 (ponto de partida que completa todas as pistas no modo Ideal).
+- Padrões: v_base = 1 m/s (0,2 a 8 m/s), robô Ideal (rodas até 8 m/s), Kp = 0,5, Ki = 0, Kd = 0. É uma linha de base fraca de propósito: completa as fáceis e falha a partir da média, e o estudante deve sintonizar algo melhor.
 - Fim de volta: completa; saída de pista (a carcaça projetada não cobre mais nenhuma parte da linha); contramão (recuo de mais de 30 cm); tempo esgotado. Sem completar, a volta é inválida: em "Repetir" o robô recomeça da largada, em "Parar" a corrida acaba.
 - Linearização: com controle P, `tau_m s^3 + s^2 + K L s + K v = 0`, estável para todo K > 0 se e somente se L > tau_m v (Routh). O ganho crítico do ZN vem da amostragem e do atraso (`src/nucleo/linear.ts`, teste de Jury). `K = 2 Kp / (b W)`, com W a meia largura da barra.
 
@@ -69,7 +70,7 @@ Toda alteração gera um aviso de confirmação; alterações de parâmetro traz
 
 Indivíduo (Kp, Ki, Kd); seleção por torneio de 3, cruzamento aritmético com alfa por gene, mutação gaussiana proporcional à faixa e elitismo. Aptidão (menor é melhor):
 
-- volta completa: `F = w_t (t_volta / t_ref) + w_e erro_RMS`, com `w_t = 1 - s`, `w_e = s` e s o controle "rápido ou suave";
+- volta completa: `F = w_t min(t_volta / t_ref; 1,99) + w_e erro_RMS`, com `w_t = 1 - s`, `w_e = s` e s o controle "rápido ou suave" (o limite garante F < 2);
 - volta incompleta: `F = 2 + (1 - fração percorrida no sentido certo)`.
 
 Toda volta completa vence qualquer volta incompleta; entre as incompletas vence quem foi mais longe. Andar na contramão encerra a avaliação. A faixa de busca automática vai de 0 a 5 Ku em Kp, de 0 a 3 vezes o Ki e de 0 a 15 vezes o Kd da linha PID de Ziegler-Nichols (sem ZN, Kp de 0 a 6, Ki de 0 a 20 e Kd de 0 a 0,3). Os ganhos de ZN são medidos numa reta e costumam ser fracos nas curvas, por isso a faixa vai bem além deles.
@@ -88,9 +89,11 @@ Arquivos em `src/pistas/*.json`, gerados por `scripts/projetar-pistas.ts` e chec
 | Média B | 21,7 m | 3 | grade pequena, S fechados e um laço |
 | Difícil A | 50,8 m | 10 | grade de nove cruzamentos, longas sequências de S, curvas perto do raio mínimo |
 | Difícil B | 46,4 m | 9 | grade de oito cruzamentos, laço, pentes de curvas em U e S |
-| Extrema A | 59,3 m | 10 | grade de nove cruzamentos, S, grampos e chicanes no raio mínimo |
-| Extrema B | 50,7 m | 9 | grade de oito cruzamentos, laço, grampos seguidos e chicanes no raio mínimo |
-| Sintonia | 6 m, aberta | 0 | reta; o robô parte 15 mm ao lado (usada pelo ZN) |
+| Extrema A | 78,9 m | 10 | grade de nove cruzamentos, longas excursões de S e zigue-zague, grampos e chicanes no raio mínimo |
+| Extrema B | 60,8 m | 9 | grade de oito cruzamentos, excursões pelo meio, laço e grampos seguidos |
+| Sintonia | 30 m, aberta | 0 | reta; o robô parte 15 mm ao lado (usada pelo ZN) |
+
+As pistas extremas passam dos 60 m das regras usuais de propósito; o validador aceita um comprimento máximo próprio para elas.
 
 ## Estrutura do código
 
@@ -119,7 +122,7 @@ Os experimentos E1 a E4 do resumo expandido não fazem parte do site. Eles ficam
 - Modelo cinemático: sem deslizamento das rodas, inércia do chassi nem força da ventoinha.
 - Sensores idealizados: calibração perfeita e espalhamento óptico fixo.
 - Velocidade base fixa, sem controle de velocidade nas curvas; por isso o tempo de volta varia pouco entre ganhos e o erro RMS pesa mais na aptidão.
-- O critério de oscilação sustentada do ZN usa tolerância de 5% por ciclo e ensaios de 3 s.
+- O critério de oscilação sustentada do ZN usa tolerância de 5% por ciclo. Os ensaios duram pelo menos 3 s e crescem até 12 s quando a oscilação é lenta; quando o primeiro ensaio já não amortece, a busca desce Kp. Perto do limite de Routh (por exemplo, ideal a 2,5 m/s) o resultado pode diferir do modelo linear.
 - A aparência do robô é só visual; a física é sempre a de duas rodas.
 - Sem editor de pistas, marcadores laterais ou sensores laterais; sem layout para celular.
 

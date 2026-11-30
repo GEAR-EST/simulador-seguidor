@@ -35,6 +35,8 @@ export type Faixas = Record<'kp' | 'ki' | 'kd', [number, number]> & { v?: [numbe
 
 /** Base da aptidão de voltas incompletas. */
 export const APTIDAO_INCOMPLETA = 2;
+/** Maior valor de t/t_ref considerado na aptidão de uma volta completa. */
+export const LIMITE_TEMPO_RELATIVO = 1.99;
 /** Pior aptidão possível: volta incompleta sem nenhum avanço. */
 export const APTIDAO_MAXIMA = APTIDAO_INCOMPLETA + 1;
 
@@ -152,7 +154,9 @@ export function criarSimulacaoAvaliacao(
 
 export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG, 'pesoTempo' | 'pesoErro'>): number {
   if (!r.completa) return APTIDAO_INCOMPLETA + (1 - Math.min(1, Math.max(0, r.progresso)));
-  return config.pesoTempo * (r.tempo / tRef) + config.pesoErro * r.erroRMS;
+  // O termo de tempo é limitado para que uma volta completa nunca tenha F acima de 2
+  // (o erro RMS fica em [0, 1] e w_t + w_e = 1).
+  return config.pesoTempo * Math.min(r.tempo / tRef, LIMITE_TEMPO_RELATIVO) + config.pesoErro * Math.min(1, r.erroRMS);
 }
 
 /** Avalia um indivíduo: simula uma volta e calcula a aptidão. */

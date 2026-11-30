@@ -50,7 +50,9 @@ export function validarPista(def: DefinicaoPista): ResultadoValidacao {
   const pista = new Pista(def);
   const L = pista.comprimento;
 
-  if (L > REGRAS.comprimentoMaximo) violacoes.push(`Comprimento de ${L.toFixed(2)} m acima do máximo de 60 m.`);
+  const maximo = def.comprimentoMaximo ?? REGRAS.comprimentoMaximo;
+  if (L > maximo) violacoes.push(`Comprimento de ${L.toFixed(2)} m acima do máximo de ${maximo} m.`);
+  if (maximo > REGRAS.comprimentoMaximo) avisos.push(`Pista mais longa que os 60 m das regras usuais (limite próprio de ${maximo} m).`);
 
   def.segmentos.forEach((seg, k) => {
     if (seg.tipo === 'arco' && seg.raio < REGRAS.raioMinimo - 1e-9) {

@@ -8,7 +8,8 @@ import { Pista, type DefinicaoPista } from '../nucleo/pista';
 import { Simulacao, type OpcoesSimulacao, type ResultadoVolta } from '../nucleo/simulacao';
 import { LojaAparencia } from './aparencia';
 import { Cena3D, type ModoCamera, type TemaPista } from './cena';
-import { avisar, el, num } from './componentes';
+import { atualizarTravas, avisar, definirVerificadorTrava, el, num } from './componentes';
+import type { Genes } from '../nucleo/genetico';
 import { CHAVES_ESTRUTURAIS, LojaParametros, ROTULOS_PARAMETROS, type OrigemMudanca } from './estado';
 import { icone, type NomeIcone } from './icones';
 import { aoMudarModo, definirModoAvancado, modoAvancado } from './modo';
@@ -47,6 +48,18 @@ export interface ResultadoZNSalvo {
   ku: number;
   pu: number;
   origem: string;
+  /** Condições em que Ku e Pu foram medidos. */
+  modo?: ModoFisico;
+  velocidadeBase?: number;
+}
+
+/** Melhor resultado do AG, com as condições do treino (usado pelo campeonato). */
+export interface MelhorAG {
+  genes: Genes;
+  modo: ModoFisico;
+  velocidadeBase: number;
+  velocidadeEvoluiu: boolean;
+  pista: string;
 }
 
 export interface Aba {
@@ -86,6 +99,10 @@ export class Aplicacao {
   trilhaAtiva = true;
   relogio = 0;
   zn: ResultadoZNSalvo | null = null;
+  /** Melhor robô do último treino do AG. */
+  melhorAG: MelhorAG | null = null;
+  /** Pistas permitidas para pilotar e treinar (null: todas). */
+  pistasPermitidas: Set<string> | null = null;
   /** Abre a janela de configurações (definido em main.ts). */
   abrirConfiguracoes: (pagina?: string) => void = () => {};
   expandirPainel: () => void = () => {};
@@ -129,8 +146,21 @@ export class Aplicacao {
     this.ligarCabecalho();
     this.ligarPainel();
     this.loja.aoMudar((c, origem) => this.aoMudarParametro(c, origem));
+    definirVerificadorTrava((k) => this.loja.travada(k));
+    this.loja.aoMudar(() => atualizarTravas());
+    this.loja.aoBloquear = () => avisar('Fixo durante a temporada do campeonato: só os ganhos podem mudar.', 'aviso', { chave: 'trava' });
     this.reiniciarPilotar();
     requestAnimationFrame((t) => this.quadro(t));
+  }
+
+  /** Restringe as pistas do seletor (temporada do campeonato) ou libera todas. */
+  definirPistasPermitidas(ids: string[] | null): void {
+    this.pistasPermitidas = ids ? new Set(ids) : null;
+    if (this.pistasPermitidas && !this.pistasPermitidas.has(this.pistaSelecionada.def.id)) {
+      this.pistaSelecionada = this.pistas.get(ids?.[0] ?? 'facil') as Pista;
+      if (this.atividade === this.atividadePilotar) this.reiniciarPilotar();
+    }
+    this.atualizarCabecalho();
   }
 
   definirZN(z: ResultadoZNSalvo | null): void {
@@ -422,6 +452,15 @@ export class Aplicacao {
     exec.innerHTML = '';
     exec.append(icone(this.rodando ? 'pausar' : 'iniciar', 16), this.rodando ? 'Pausar' : 'Iniciar');
     const sel = document.getElementById('sel-pista') as HTMLSelectElement;
+    for (const o of sel.querySelectorAll('option')) {
+      const bloqueada = !!this.pistasPermitidas && !this.pistasPermitidas.has(o.value) && o.value !== 'sintonia';
+      o.disabled = bloqueada;
+      o.textContent = (o.textContent ?? '').replace(' (só na corrida)', '') + (bloqueada ? ' (só na corrida)' : '');
+    }
+    for (const b of document.querySelectorAll<HTMLButtonElement>('#grupo-fisico button')) {
+      b.disabled = this.loja.emTemporada;
+      b.title = this.loja.emTemporada ? 'Fixo durante a temporada do campeonato' : b.title;
+    }
     const trava = this.atividade.travaPista;
     sel.disabled = !!trava;
     sel.value = trava ? this.pistaExibida.def.id : this.pistaSelecionada.def.id;
