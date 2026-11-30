@@ -2,6 +2,17 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.3.4] - 2026-11-30
+
+### Corrigido
+- Com a velocidade evoluindo no AG, aplicar o melhor robô leva também a velocidade para a aba Pilotar. O botão "Aplicado" agora confere a velocidade, e não só os ganhos; antes, com os mesmos ganhos e outra velocidade, ele não deixava aplicar de novo.
+- A velocidade aplicada vai sem arredondar, para a volta na aba Pilotar ser a mesma avaliada pelo AG.
+- "Voltar ao robô do treino" mantém a velocidade encontrada pelo AG quando ela evoluiu.
+- Na temporada de velocidade fixa, o aviso de aplicação diz que a velocidade ficou fixa.
+
+### Adicionado
+- Testes que garantem que a velocidade fixa do campeonato não pode ser trocada pela velocidade do AG, pela inscrição nem por desfazer ou restaurar.
+
 ## [2.3.3] - 2026-11-30
 
 ### Corrigido
