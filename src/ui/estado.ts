@@ -40,8 +40,15 @@ type Ouvinte = (chave: string | null, origem: OrigemMudanca) => void;
 
 const CHAVE_ARMAZENAMENTO = 'seguidor.parametros.v2';
 
+/** Ganhos: as únicas chaves livres durante uma temporada do campeonato. */
+const CHAVES_LIVRES = new Set(['kp', 'ki', 'kd']);
+
 export class LojaParametros {
   valores: Parametros;
+  /** Temporada ativa: robô e controlador fixos, só os ganhos mudam. */
+  private trava: { motivo: string; robo: ParametrosRobo; controle: ParametrosControle; modo: ModoFisico } | null = null;
+  /** Chamado quando alguém tenta mudar um valor travado. */
+  aoBloquear: ((motivo: string) => void) | null = null;
   private pilha: Parametros[] = [];
   private ultimaChave: string | null = null;
   private ultimoInstante = 0;
@@ -106,8 +113,55 @@ export class LojaParametros {
     return this.pilha.length > 0;
   }
 
+  /** Indica se a chave está travada pela temporada. */
+  travada(chave: string): boolean {
+    return this.trava !== null && !CHAVES_LIVRES.has(chave);
+  }
+
+  get emTemporada(): boolean {
+    return this.trava !== null;
+  }
+
+  /** Fixa robô, controlador (fora os ganhos) e modo, guardando os valores atuais para depois. */
+  iniciarTrava(motivo: string, robo: ParametrosRobo, controle: ParametrosControle, modo: ModoFisico): Parametros {
+    const anterior = this.copia();
+    this.trava = { motivo, robo: { ...robo }, controle: { ...controle }, modo };
+    this.reaplicarTrava();
+    this.pilha = [];
+    this.notificar('estrutura', 'sistema');
+    return anterior;
+  }
+
+  encerrarTrava(restaurar: Parametros | null): void {
+    this.trava = null;
+    if (restaurar) {
+      const { kp, ki, kd } = this.valores.controle;
+      this.valores = { ...restaurar, robo: { ...restaurar.robo }, controle: { ...restaurar.controle, kp, ki, kd } };
+    }
+    this.pilha = [];
+    this.notificar('estrutura', 'sistema');
+  }
+
+  private reaplicarTrava(): void {
+    if (!this.trava) return;
+    const { kp, ki, kd } = this.valores.controle;
+    this.valores.robo = { ...this.trava.robo };
+    this.valores.controle = { ...this.trava.controle, kp, ki, kd };
+    this.valores.modoFisico = this.trava.modo;
+  }
+
+  private bloqueado(chave: string): boolean {
+    if (!this.travada(chave)) return false;
+    this.aoBloquear?.(this.trava?.motivo ?? '');
+    return true;
+  }
+
   definirRobo<K extends keyof ParametrosRobo>(chave: K, valor: ParametrosRobo[K]): void {
     if (this.valores.robo[chave] === valor) return;
+    if (this.bloqueado(chave)) {
+      this.notificar(null, 'sistema');
+      return;
+    }
     this.empilhar(chave);
     this.valores.robo[chave] = valor;
     this.notificar(chave, 'usuario');
@@ -115,6 +169,10 @@ export class LojaParametros {
 
   definirControle<K extends keyof ParametrosControle>(chave: K, valor: ParametrosControle[K]): void {
     if (this.valores.controle[chave] === valor) return;
+    if (this.bloqueado(chave)) {
+      this.notificar(null, 'sistema');
+      return;
+    }
     this.empilhar(chave);
     this.valores.controle[chave] = valor;
     if (chave === 'kp' || chave === 'ki' || chave === 'kd') this.valores.origem = 'manual';
@@ -133,6 +191,7 @@ export class LojaParametros {
   /** Aplica os valores do modo ideal ou real (motor, ruído, atraso, zona morta e saturação). */
   aplicarModo(modo: ModoFisico): void {
     if (modo === this.valores.modoFisico) return;
+    if (this.bloqueado('modoFisico')) return;
     this.pilha.push(this.copia());
     this.ultimaChave = null;
     const m = MODOS[modo];
@@ -144,6 +203,7 @@ export class LojaParametros {
 
   /** Volta robô, controlador (menos os ganhos) e modo aos valores dados, como um passo de desfazer. */
   restaurarParametros(robo: ParametrosRobo, controle: ParametrosControle, modo: ModoFisico): void {
+    if (this.bloqueado('estrutura')) return;
     this.pilha.push(this.copia());
     this.ultimaChave = null;
     const { kp, ki, kd } = this.valores.controle;
@@ -160,6 +220,7 @@ export class LojaParametros {
       anterior.controle.atraso !== this.valores.controle.atraso ||
       anterior.modoFisico !== this.valores.modoFisico;
     this.valores = anterior;
+    this.reaplicarTrava();
     this.ultimaChave = null;
     this.notificar(estrutural ? 'estrutura' : null, 'desfazer');
   }
@@ -168,6 +229,7 @@ export class LojaParametros {
     this.pilha.push(this.copia());
     this.ultimaChave = null;
     this.valores = { robo: { ...PADRAO_ROBO }, controle: { ...PADRAO_CONTROLE }, origem: 'manual', modoFisico: 'ideal' };
+    this.reaplicarTrava();
     this.notificar('estrutura', 'usuario');
   }
 }

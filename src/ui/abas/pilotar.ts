@@ -88,7 +88,7 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
       obter: () => c().kd, definir: (v) => loja.definirControle('kd', v), padrao: () => PADRAO_CONTROLE.kd,
     }),
     criarControle(secGanhos, {
-      rotulo: 'Velocidade base', unidade: 'm/s', ajuda: 'Velocidade das duas rodas com erro zero. Mais rápido é mais difícil de controlar; o motor tem um limite (veja o aviso abaixo).',
+      chave: 'velocidadeBase', rotulo: 'Velocidade base', unidade: 'm/s', ajuda: 'Velocidade das duas rodas com erro zero. Mais rápido é mais difícil de controlar; o motor tem um limite (veja o aviso abaixo).',
       min: LIMITES.velocidadeBase[0], max: LIMITES.velocidadeBase[1], passo: 0.05, casas: 2,
       obter: () => c().velocidadeBase, definir: (v) => loja.definirControle('velocidadeBase', v), padrao: () => PADRAO_CONTROLE.velocidadeBase,
     }),
