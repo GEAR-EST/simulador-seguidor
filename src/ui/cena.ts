@@ -357,14 +357,14 @@ export class Cena3D {
     } else if (this.modoCamera === 'seguir') {
       const alvo = this.poseSeguirAlvo();
       const atual = this.poseSeguir ?? alvo;
-      const a = 1 - Math.exp(-dt * 6);
+      const a = 1 - Math.exp(-dt * 10);
       atual.pos.lerp(alvo.pos, a);
       atual.alvo.lerp(alvo.alvo, a);
       this.poseSeguir = atual;
       this.aplicarPose(atual);
     } else if (this.modoCamera === 'topo' && this.zoomTopo > 1.01) {
       // Com zoom, a vista de cima acompanha o robô suavemente.
-      const a = 1 - Math.exp(-dt * 5);
+      const a = 1 - Math.exp(-dt * 16);
       this.centroTopo.lerp(new THREE.Vector3(this.alvoSeguir.x, 0, -this.alvoSeguir.y), a);
       this.ajustarOrto();
     } else if (this.modoCamera === 'livre') {
