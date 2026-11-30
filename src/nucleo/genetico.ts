@@ -41,7 +41,12 @@ export const LIMITE_TEMPO_RELATIVO = 1.99;
 export const APTIDAO_MAXIMA = APTIDAO_INCOMPLETA + 1;
 
 /** Faixa padrão, usada quando não há resultado de Ziegler-Nichols. */
-export const FAIXAS_PADRAO: Faixas = { kp: [0, 6], ki: [0, 20], kd: [0, 0.3] };
+/**
+ * Faixa fixa de busca, igual para o robô ideal e o real. Os melhores ganhos achados nos
+ * dois modos ficam em Kp de 2 a 5,5 e Kd de 0,07 a 0,17; a faixa dá folga sem encher a
+ * primeira geração de robôs que não completam a volta.
+ */
+export const FAIXAS_PADRAO: Faixas = { kp: [0, 10], ki: [0, 30], kd: [0, 0.5] };
 
 export interface ConfigAG {
   populacao: number;
@@ -99,16 +104,6 @@ export function pesosDeSuavidade(lambda: number): { pesoTempo: number; pesoErro:
   return { pesoTempo: 1 - l, pesoErro: l };
 }
 
-/**
- * Faixa de busca sugerida a partir do Ziegler-Nichols: Kp de 0 a 5 Ku, Ki de 0 a 3 vezes
- * o Ki da linha PID e Kd de 0 a 15 vezes o Kd da linha PID. Os ganhos de ZN são medidos
- * numa reta e costumam ser fracos nas curvas, por isso a faixa vai bem além deles.
- */
-export function faixasDeZN(ku: number, pid: Genes): Faixas {
-  const f = (v: number, fator: number, padrao: [number, number]): [number, number] =>
-    v > 0 && Number.isFinite(v) ? [0, fator * v] : padrao;
-  return { kp: f(ku, 5, FAIXAS_PADRAO.kp), ki: f(pid.ki, 3, FAIXAS_PADRAO.ki), kd: f(pid.kd, 15, FAIXAS_PADRAO.kd) };
-}
 
 export interface Avaliacao {
   genes: Genes;
