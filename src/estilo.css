@@ -342,3 +342,23 @@ kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--borda-f
 .linha-geracoes input[type='range'] { accent-color: var(--metodo-ag); }
 .etiqueta.pulsando { animation: pulsar 1.6s ease-in-out infinite; }
 @keyframes pulsar { 50% { opacity: 0.55; } }
+
+/* Campeonato */
+.cartao-temporada { margin-bottom: 14px; border-color: #e6cf8f; background: #fffbef; }
+.niveis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.nivel { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); padding: 8px 10px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.nivel[aria-pressed='true'] { border-color: #b7791f; box-shadow: 0 0 0 2px #f6e7bf; }
+.nivel small { color: var(--texto-2); font-size: 12px; }
+.equipes { display: grid; gap: 8px; margin-top: 8px; }
+.equipe { border-left-width: 4px; }
+.equipe-base { border-left-color: #8a93a0; }
+.equipe-manual { border-left-color: var(--metodo-manual); }
+.equipe-zn { border-left-color: var(--metodo-zn); }
+.equipe-ag { border-left-color: var(--metodo-ag); }
+select.pequeno { height: 26px; font-size: 12px; padding: 0 6px; }
+.placar td.celula-ok { color: var(--ok); background: var(--ok-suave); }
+.placar td.celula-erro { color: var(--erro); background: var(--erro-suave); }
+.placar tr.linha-total td { font-weight: 700; background: var(--superficie-2); }
+.etiqueta.medalha-ouro { background: #fdf1c7; color: #8a6100; border-color: #e9c867; }
+.etiqueta.medalha-prata { background: #eef0f3; color: #4b5563; border-color: #c9ced6; }
+.etiqueta.medalha-bronze { background: #f8e6d8; color: #8a4b1c; border-color: #dfb08b; }
