@@ -65,6 +65,11 @@ export interface ConfigAG {
   fatorTempoLimite: number;
   /** A velocidade base também evolui (quarto gene), dentro de faixas.v. */
   evoluirVelocidade: boolean;
+  /**
+   * Sorteios de ruído por indivíduo. Cada robô corre uma volta com cada um e a
+   * aptidão é a do pior: só vence quem funciona com qualquer ruído, não por sorte.
+   */
+  sementesAvaliacao: number;
 }
 
 export const CONFIG_AG_PADRAO: ConfigAG = {
@@ -81,6 +86,7 @@ export const CONFIG_AG_PADRAO: ConfigAG = {
   pesoErro: 0.5,
   fatorTempoLimite: 3,
   evoluirVelocidade: false,
+  sementesAvaliacao: 3,
 };
 
 export function genesAtivos(config: Pick<ConfigAG, 'evoluirVelocidade' | 'faixas'>): Gene[] {
@@ -114,6 +120,17 @@ export interface Avaliacao {
   /** Fração da volta percorrida no sentido certo. */
   progresso: number;
   motivo: MotivoFim;
+  /** Voltas completas entre os sorteios de ruído da avaliação. */
+  completasAvaliacao: number;
+  /** Sorteios de ruído usados na avaliação. */
+  sementesAvaliacao: number;
+  /** Índice do sorteio com o pior resultado (é ele que define a aptidão). */
+  sementePior: number;
+}
+
+export interface Robustez {
+  completas: number;
+  total: number;
 }
 
 export interface ResultadoGeracao {
@@ -136,9 +153,9 @@ export function controleDoIndividuo(controle: ParametrosControle, g: Genes): Par
 }
 
 /** Opções de simulação usadas na avaliação (as mesmas na tela e no Worker). */
-export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: ParametrosControle, g?: Genes): Partial<OpcoesSimulacao> {
+export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: ParametrosControle, g?: Genes, sorteio = 0): Partial<OpcoesSimulacao> {
   return {
-    semente: derivarSemente(config.semente, 7919),
+    semente: derivarSemente(config.semente, 7919, sorteio),
     // O tempo limite usa a velocidade do próprio indivíduo, para não punir quem anda devagar.
     tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, g ? controleDoIndividuo(controle, g) : controle),
     aoFimDaVolta: 'parar',
@@ -147,9 +164,9 @@ export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: Parame
 }
 
 export function criarSimulacaoAvaliacao(
-  config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
+  config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes, sorteio = 0,
 ): Simulacao {
-  return new Simulacao(pista, robo, controleDoIndividuo(controle, g), opcoesAvaliacao(config, pista, controle, g));
+  return new Simulacao(pista, robo, controleDoIndividuo(controle, g), opcoesAvaliacao(config, pista, controle, g, sorteio));
 }
 
 export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG, 'pesoTempo' | 'pesoErro'>): number {
@@ -159,27 +176,65 @@ export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG
   return config.pesoTempo * Math.min(r.tempo / tRef, LIMITE_TEMPO_RELATIVO) + config.pesoErro * Math.min(1, r.erroRMS);
 }
 
-/** Avalia um indivíduo: simula uma volta e calcula a aptidão. */
+function umaVolta(sim: Simulacao): ResultadoVolta {
+  sim.executarAteFim(Number(sim.opcoes.tempoLimite) + 5);
+  if (sim.emAndamento) sim.encerrar();
+  return sim.resultados[sim.resultados.length - 1];
+}
+
+/**
+ * Avalia um indivíduo: uma volta com cada sorteio de ruído; a aptidão e as
+ * métricas são as do pior sorteio.
+ */
 export function avaliar(
   config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
 ): Avaliacao {
-  const sim = criarSimulacaoAvaliacao(config, pista, robo, controle, g);
   // t_ref usa sempre a velocidade base escolhida pelo usuário: com a velocidade
   // evoluindo, um robô mais rápido tem t/t_ref menor que 1.
   const tRef = tempoReferencia(pista, controle);
-  sim.executarAteFim(Number(sim.opcoes.tempoLimite) + 5);
-  if (sim.emAndamento) sim.encerrar();
-  const r = sim.resultados[sim.resultados.length - 1];
+  const n = Math.max(1, Math.round(config.sementesAvaliacao ?? 1));
+  let pior: { r: ResultadoVolta; f: number; k: number } | null = null;
+  let completas = 0;
+  for (let k = 0; k < n; k++) {
+    const r = umaVolta(criarSimulacaoAvaliacao(config, pista, robo, controle, g, k));
+    if (r.completa) completas++;
+    const f = aptidaoDe(r, tRef, config);
+    if (!pior || f > pior.f) pior = { r, f, k };
+  }
+  const { r, f, k } = pior as { r: ResultadoVolta; f: number; k: number };
   return {
     genes: { ...g },
-    aptidao: aptidaoDe(r, tRef, config),
+    aptidao: f,
     tempo: r.tempo,
     erroRMS: r.erroRMS,
     saidas: r.saidas,
     completa: r.completa,
     progresso: r.progresso,
     motivo: r.motivo,
+    completasAvaliacao: completas,
+    sementesAvaliacao: n,
+    sementePior: k,
   };
+}
+
+/**
+ * Teste de robustez: quantas voltas o robô completa com sorteios de ruído novos,
+ * independentes dos usados no treino.
+ */
+export function testarRobustez(
+  config: Pick<ConfigAG, 'semente' | 'fatorTempoLimite'>, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes, total = 20,
+): Robustez {
+  const c = controleDoIndividuo(controle, g);
+  let completas = 0;
+  for (let i = 0; i < total; i++) {
+    const sim = new Simulacao(pista, robo, c, {
+      semente: derivarSemente(config.semente, 104729, i),
+      tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, c),
+      aoFimDaVolta: 'parar',
+    });
+    if (umaVolta(sim).completa) completas++;
+  }
+  return { completas, total };
 }
 
 export class AlgoritmoGenetico {
@@ -367,6 +422,7 @@ export function linhasGeracoes(hist: ResultadoGeracao[]): Record<string, unknown
     melhor_tempo_s: r.melhor.tempo,
     melhor_erro_rms: r.melhor.erroRMS,
     melhor_progresso: r.melhor.progresso,
+    melhor_completas_avaliacao: r.melhor.completasAvaliacao,
     melhor_motivo: r.melhor.motivo,
   }));
 }
@@ -379,6 +435,7 @@ export function linhasIndividuos(hist: ResultadoGeracao[]): Record<string, unkno
       linhas.push({
         geracao: r.geracao, posicao: i + 1, kp: p.genes.kp, ki: p.genes.ki, kd: p.genes.kd, v: p.genes.v ?? '',
         aptidao: p.aptidao, tempo_s: p.tempo, erro_rms: p.erroRMS, progresso: p.progresso, motivo: p.motivo, completa: p.completa,
+        completas_avaliacao: p.completasAvaliacao, sorteios: p.sementesAvaliacao,
       }),
     );
   }
