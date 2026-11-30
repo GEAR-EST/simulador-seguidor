@@ -315,12 +315,12 @@ const PROJETOS: Projeto[] = [
   {
     id: 'sintonia',
     nome: 'Sintonia',
-    descricao: 'Reta de 6 m; o robô parte deslocado 15 mm para o lado. Usada pelo Ziegler-Nichols.',
+    descricao: 'Reta de 30 m; o robô parte deslocado 15 mm para o lado. Usada pelo Ziegler-Nichols.',
     fechada: false,
     largada: 0.3,
     deslocamentoInicial: 0.015,
     margem: 0.3,
-    itens: [['R', 6]],
+    itens: [['R', 30]],
   },
 ];
 
