@@ -9,19 +9,35 @@ import { PADRAO_CONTROLE, PADRAO_ROBO, type ParametrosControle, type ParametrosR
 import type { Pista } from './pista';
 import { Simulacao, tempoReferencia, type MotivoFim } from './simulacao';
 
+export type IdNivel = 'iniciante' | 'competidor' | 'profissional' | 'elite' | 'lenda' | 'livre_ideal' | 'livre_real';
+
 export interface Nivel {
-  id: 'iniciante' | 'competidor' | 'profissional';
+  id: IdNivel;
   nome: string;
   descricao: string;
   modo: ModoFisico;
+  /** Velocidade base fixa; na velocidade livre, é só o valor inicial (e o da equipe Base). */
   velocidadeBase: number;
+  /** Velocidade livre: a velocidade faz parte da sintonia e o ranking é pelo menor tempo total. */
+  livre: boolean;
+  /** Tempo limite de cada etapa como múltiplo do tempo de referência. */
+  fatorTempoLimite: number;
 }
 
 export const NIVEIS: Nivel[] = [
-  { id: 'iniciante', nome: 'Iniciante', descricao: 'Robô ideal a 1,0 m/s.', modo: 'ideal', velocidadeBase: 1.0 },
-  { id: 'competidor', nome: 'Competidor', descricao: 'Robô ideal a 1,5 m/s.', modo: 'ideal', velocidadeBase: 1.5 },
-  { id: 'profissional', nome: 'Profissional', descricao: 'Robô real (motor lento, ruído, atraso) a 1,2 m/s.', modo: 'real', velocidadeBase: 1.2 },
+  { id: 'iniciante', nome: 'Iniciante', descricao: 'Robô ideal a 1,0 m/s.', modo: 'ideal', velocidadeBase: 1.0, livre: false, fatorTempoLimite: 3 },
+  { id: 'competidor', nome: 'Competidor', descricao: 'Robô ideal a 2,5 m/s.', modo: 'ideal', velocidadeBase: 2.5, livre: false, fatorTempoLimite: 3 },
+  { id: 'profissional', nome: 'Profissional', descricao: 'Robô real a 2,5 m/s: acima do limite de Routh, só um PD forte vence.', modo: 'real', velocidadeBase: 2.5, livre: false, fatorTempoLimite: 3 },
+  { id: 'elite', nome: 'Elite', descricao: 'Robô ideal a 5,0 m/s, tempo limite apertado.', modo: 'ideal', velocidadeBase: 5.0, livre: false, fatorTempoLimite: 2 },
+  { id: 'lenda', nome: 'Lenda', descricao: 'Robô real a 3,5 m/s, tempo limite apertado.', modo: 'real', velocidadeBase: 3.5, livre: false, fatorTempoLimite: 2 },
+  { id: 'livre_ideal', nome: 'Velocidade livre: ideal', descricao: 'Você escolhe a velocidade. Vence o menor tempo total numa corrida limpa.', modo: 'ideal', velocidadeBase: 1.0, livre: true, fatorTempoLimite: 3 },
+  { id: 'livre_real', nome: 'Velocidade livre: real', descricao: 'Robô real; você escolhe a velocidade. Vence o menor tempo total numa corrida limpa.', modo: 'real', velocidadeBase: 1.0, livre: true, fatorTempoLimite: 3 },
 ];
+
+/** Velocidade usada por uma equipe: a dela na velocidade livre, a do nível nos demais. */
+export function velocidadeDaEquipe(nivel: Nivel, ganhos: Genes): number {
+  return nivel.livre && ganhos.v !== undefined ? ganhos.v : nivel.velocidadeBase;
+}
 
 /** Etapas, na ordem em que são corridas. */
 export const ETAPAS = ['facil', 'facil_b', 'media', 'media_b', 'dificil', 'dificil_b', 'extrema', 'extrema_b'] as const;
@@ -71,11 +87,11 @@ export function sementeEtapa(indice: number): number {
 /** Cria a simulação de uma etapa com os ganhos da equipe. */
 export function criarSimulacaoEtapa(pista: Pista, nivel: Nivel, ganhos: Genes, indice: number): Simulacao {
   const { robo, controle } = condicoesDoNivel(nivel);
-  const c = { ...controle, kp: ganhos.kp, ki: ganhos.ki, kd: ganhos.kd };
+  const c = { ...controle, kp: ganhos.kp, ki: ganhos.ki, kd: ganhos.kd, velocidadeBase: velocidadeDaEquipe(nivel, ganhos) };
   return new Simulacao(pista, robo, c, {
     semente: sementeEtapa(indice),
     aoFimDaVolta: 'parar',
-    tempoLimite: 3 * tempoReferencia(pista, c),
+    tempoLimite: nivel.fatorTempoLimite * tempoReferencia(pista, c),
   });
 }
 
