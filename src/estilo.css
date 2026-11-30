@@ -306,9 +306,10 @@ dialog::backdrop { background: rgba(17, 24, 39, 0.35); }
 .janela-conteudo h3.titulo-pagina { margin: 0 0 12px; font-size: 15px; }
 .manual h4 { margin: 18px 0 6px; font-size: 14px; }
 .manual p, .manual li { color: var(--texto-2); }
-.glossario { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; margin: 0; }
-.glossario dt { font-weight: 700; }
-.glossario dd { margin: 0; color: var(--texto-2); }
+.glossario { display: grid; grid-template-columns: 150px 1fr; margin: 0; border-top: 1px solid var(--borda); }
+.glossario dt, .glossario dd { padding: 7px 10px; border-bottom: 1px solid var(--borda); margin: 0; }
+.glossario dt { font-weight: 700; background: var(--superficie-2); border-right: 1px solid var(--borda); }
+.glossario dd { color: var(--texto-2); }
 
 /* Aparência do robô */
 .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
