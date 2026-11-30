@@ -1,2 +1,2 @@
 /** Versão do simulador, mostrada em Sobre. Deve coincidir com package.json. */
-export const VERSAO = '2.1.0';
+export const VERSAO = '2.2.0';
