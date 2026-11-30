@@ -5,8 +5,8 @@
  */
 import { objetosParaCSV } from '../../nucleo/csv';
 import {
-  APTIDAO_INCOMPLETA, CONFIG_AG_PADRAO, FAIXAS_PADRAO, GENES, criarSimulacaoAvaliacao, faixasDeZN, fronteiraPareto, linhasGeracoes,
-  linhasIndividuos, pesosDeSuavidade, testarRobustez, type Avaliacao, type ConfigAG, type Faixas, type Genes, type ResultadoGeracao, type Robustez,
+  APTIDAO_INCOMPLETA, CONFIG_AG_PADRAO, FAIXAS_PADRAO, GENES, criarSimulacaoAvaliacao, fronteiraPareto, linhasGeracoes,
+  linhasIndividuos, pesosDeSuavidade, testarRobustez, type Avaliacao, type ConfigAG, type Genes, type ResultadoGeracao, type Robustez,
 } from '../../nucleo/genetico';
 import { MODOS } from '../../nucleo/modos';
 import { tabelaZN } from '../../nucleo/zieglerNichols';
@@ -18,7 +18,7 @@ import {
 } from '../componentes';
 import { Grafico, GraficoPareto, criarLegenda, type PontoPareto } from '../grafico';
 import { icone } from '../icones';
-import { aoMudarModo, modoAvancado } from '../modo';
+import { modoAvancado } from '../modo';
 import { ModeloRobo } from '../modeloRobo';
 
 type TipoSemeadura = 'aleatoria' | 'manual' | 'zn' | 'ambos';
@@ -178,13 +178,14 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
   );
 
   // Faixa de busca
+  // Só no modo avançado; no básico a busca usa sempre a faixa padrão.
   const secFaixa = criarSecao(raiz, 'Faixa de busca dos ganhos', [
-    botao('Sugerir', () => {
-      faixaEditada = false;
-      sugerirFaixas();
-      avisar('Faixa de busca sugerida novamente.', 'sucesso');
-    }, 'botao pequeno avancado', 'Calcula a faixa a partir do Ziegler-Nichols'),
+    botao('Restaurar padrão', () => {
+      restaurarFaixas();
+      avisar('Faixa de busca padrão restaurada.', 'sucesso');
+    }, 'botao pequeno', 'Volta para Kp de 0 a 10, Ki de 0 a 30 e Kd de 0 a 0,5'),
   ], { recolhivel: false });
+  secFaixa.classList.add('avancado');
   const origemFaixa = el('p', { class: 'controle-ajuda' });
   const tabelaFaixa = el('table', { class: 'tabela' });
   secFaixa.append(origemFaixa, tabelaFaixa);
@@ -213,19 +214,11 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     tabelaFaixa.appendChild(el('tr', {}, el('td', {}, g === 'kp' ? 'Kp' : g === 'ki' ? 'Ki' : 'Kd'), el('td', {}, a), el('td', {}, b)));
   }
 
-  function faixaAutomatica(): { faixas: Faixas; origem: string } {
-    if (app.zn) {
-      const pid = tabelaZN(app.zn.ku, app.zn.pu)[2];
-      return { faixas: faixasDeZN(app.zn.ku, pid), origem: 'a partir do Ziegler-Nichols (Kp até 5 Ku, Ki até 3 vezes e Kd até 15 vezes os ganhos PID)' };
-    }
-    return { faixas: structuredClone(FAIXAS_PADRAO), origem: 'faixa padrão; com o Ziegler-Nichols feito, a faixa se ajusta ao robô' };
-  }
-
-  function sugerirFaixas() {
-    if (faixaEditada && modoAvancado()) return;
+  function restaurarFaixas() {
     const v = cfg.faixas.v;
-    cfg.faixas = faixaAutomatica().faixas;
+    cfg.faixas = structuredClone(FAIXAS_PADRAO);
     if (v) cfg.faixas.v = v;
+    faixaEditada = false;
     desenharFaixas();
   }
 
@@ -233,21 +226,12 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     for (const g of GENES) {
       camposFaixa[g][0].value = num(cfg.faixas[g][0], 4);
       camposFaixa[g][1].value = num(cfg.faixas[g][1], 4);
-      camposFaixa[g][0].disabled = !modoAvancado();
-      camposFaixa[g][1].disabled = !modoAvancado();
     }
-    origemFaixa.textContent = !modoAvancado() || !faixaEditada
-      ? `Automática: ${faixaAutomatica().origem}.${modoAvancado() ? '' : ' Para editar, use o modo avançado.'}`
-      : 'Editada por você.';
+    origemFaixa.textContent = faixaEditada
+      ? 'Editada por você. No modo básico a busca usa a faixa padrão.'
+      : 'Faixa padrão, a mesma para o robô ideal e o real.';
   }
-  sugerirFaixas();
-  app.aoMudarZN.add(() => {
-    if (estadoBusca !== 'ao vivo') sugerirFaixas();
-  });
-  aoMudarModo(() => {
-    sugerirFaixas();
-    desenharFaixas();
-  });
+  restaurarFaixas();
 
   function faixaVelocidadeAtual(): [number, number] {
     const vmax = loja.valores.controle.saturacaoAtiva ? loja.valores.controle.velocidadeMaxima : 8;
@@ -412,7 +396,6 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
       atualizar();
       avisar('Na temporada do campeonato a velocidade é fixa: a velocidade não vai evoluir.', 'aviso');
     }
-    sugerirFaixas();
     worker?.terminate();
     worker = new Worker(new URL('../../trabalhadores/ag.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (ev: MessageEvent<MensagemDoAG>) => receber(ev.data);
@@ -420,7 +403,7 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     controleExecucao = { ...loja.valores.controle };
     roboExecucao = { ...loja.valores.robo };
     modoExecucao = loja.valores.modoFisico;
-    const faixas = structuredClone(cfg.faixas);
+    const faixas = structuredClone(modoAvancado() ? cfg.faixas : FAIXAS_PADRAO);
     if (cfg.evoluirVelocidade) faixas.v = faixaVelocidadeAtual();
     else delete faixas.v;
     configExecucao = { ...structuredClone(cfg), faixas, ...pesosDeSuavidade(suavidade), sementesIniciais: sementesIniciais() };

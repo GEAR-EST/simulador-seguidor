@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  APTIDAO_INCOMPLETA, APTIDAO_MAXIMA, AlgoritmoGenetico, CONFIG_AG_PADRAO, aptidaoDe, avaliar, faixasDeZN, pesosDeSuavidade,
+  APTIDAO_INCOMPLETA, APTIDAO_MAXIMA, AlgoritmoGenetico, CONFIG_AG_PADRAO, aptidaoDe, avaliar, pesosDeSuavidade,
 } from '../src/nucleo/genetico';
 import { copiarControle, copiarRobo } from '../src/nucleo/parametros';
 import { Pista, type DefinicaoPista } from '../src/nucleo/pista';
@@ -29,7 +29,7 @@ describe('Teste 2: reprodutibilidade do AG', () => {
   });
 
   it('respeita a faixa de busca e a semeadura', () => {
-    const faixas = faixasDeZN(1, { kp: 0.6, ki: 2, kd: 0.02 });
+    const faixas = { kp: [0, 5] as [number, number], ki: [0, 6] as [number, number], kd: [0, 0.3] as [number, number] };
     const semente = { kp: 0.8, ki: 1, kd: 0.01 };
     const ag = new AlgoritmoGenetico({ ...pequeno, faixas, sementesIniciais: [semente] }, pista, copiarRobo(), copiarControle());
     const g0 = ag.passo();
