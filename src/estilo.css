@@ -362,3 +362,9 @@ select.pequeno { height: 26px; font-size: 12px; padding: 0 6px; }
 .etiqueta.medalha-ouro { background: #fdf1c7; color: #8a6100; border-color: #e9c867; }
 .etiqueta.medalha-prata { background: #eef0f3; color: #4b5563; border-color: #c9ced6; }
 .etiqueta.medalha-bronze { background: #f8e6d8; color: #8a4b1c; border-color: #dfb08b; }
+.rotulo-grupo-nivel { margin: 10px 0 6px; font-size: 12px; font-weight: 700; color: var(--texto-2); }
+.nivel.livre { border-style: dashed; }
+.niveis { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.placar td.celula-recorde { color: #8a6100; background: #fdf8e6; }
+.placar small.dif-melhor { color: var(--ok); }
+.placar small.dif-pior { color: var(--erro); }

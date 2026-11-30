@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ETAPAS, GANHOS_BASE, NIVEIS, PISTAS_TREINO, condicoesDoNivel, correrEtapa, etapasVencidas, falhou, limpa, medalha, novaCampanha,
-  proximaEtapa, registrarEtapa, terminou, type ResultadoEtapa,
+  proximaEtapa, registrarEtapa, terminou, velocidadeDaEquipe, criarSimulacaoEtapa, type ResultadoEtapa,
 } from '../src/nucleo/campeonato';
 import { APTIDAO_INCOMPLETA, aptidaoDe } from '../src/nucleo/genetico';
 import { MODOS } from '../src/nucleo/modos';
@@ -66,5 +66,24 @@ describe('Aptidão de volta completa nunca passa de 2', () => {
     const lenta = { numero: 1, tempo: 100, erroRMS: 0.9, erroMax: 1, saidas: 0, completa: true, valida: true, motivo: 'completa' as const, progresso: 1, duracao: 100 };
     expect(aptidaoDe(lenta, 10, { pesoTempo: 0.5, pesoErro: 0.5 })).toBeLessThan(APTIDAO_INCOMPLETA);
     expect(aptidaoDe(lenta, 10, { pesoTempo: 1, pesoErro: 0 })).toBeLessThan(APTIDAO_INCOMPLETA);
+  });
+});
+
+describe('Níveis novos e velocidade livre', () => {
+  it('os níveis ficam mais rápidos e os mais difíceis têm tempo limite apertado', () => {
+    const fixos = NIVEIS.filter((n) => !n.livre);
+    expect(fixos.map((n) => n.id)).toEqual(['iniciante', 'competidor', 'profissional', 'elite', 'lenda']);
+    expect(NIVEIS.find((n) => n.id === 'elite')?.fatorTempoLimite).toBe(2);
+    expect(NIVEIS.find((n) => n.id === 'lenda')?.modo).toBe('real');
+  });
+
+  it('na velocidade livre a equipe usa a própria velocidade; nos demais, a do nível', () => {
+    const livre = NIVEIS.find((n) => n.id === 'livre_ideal');
+    const fixo = NIVEIS.find((n) => n.id === 'competidor');
+    if (!livre || !fixo) throw new Error('nível ausente');
+    expect(velocidadeDaEquipe(livre, { kp: 1, ki: 0, kd: 0.03, v: 3.2 })).toBe(3.2);
+    expect(velocidadeDaEquipe(fixo, { kp: 1, ki: 0, kd: 0.03, v: 3.2 })).toBe(2.5);
+    const sim = criarSimulacaoEtapa(carregar('facil'), livre, { kp: 1, ki: 0, kd: 0.03, v: 3.2 }, 0);
+    expect(sim.controle.velocidadeBase).toBe(3.2);
   });
 });

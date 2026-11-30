@@ -2,6 +2,16 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.3.0] - 2026-11-30
+
+### Adicionado
+- Níveis Elite (ideal a 5 m/s) e Lenda (real a 3,5 m/s), com tempo limite de 2 vezes o tempo de referência por etapa.
+- Categoria de velocidade livre (ideal e real): a velocidade base faz parte da sintonia, o AG pode evoluí-la, e o ranking é pelo menor tempo total, com coluna de recorde e diferença por etapa no placar.
+
+### Alterado
+- Competidor passa a ser ideal a 2,5 m/s e Profissional real a 2,5 m/s.
+- Os recordes do campeonato foram zerados, porque as velocidades dos níveis mudaram.
+
 ## [2.2.0] - 2026-11-30
 
 ### Adicionado

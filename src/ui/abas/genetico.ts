@@ -393,7 +393,7 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
 
   function iniciar() {
     if ((semeadura === 'zn' || semeadura === 'ambos') && !app.zn) avisar('Ainda não há resultado de Ziegler-Nichols: a semente de ZN foi ignorada.', 'aviso');
-    if (loja.emTemporada && cfg.evoluirVelocidade) {
+    if (loja.emTemporada && loja.travada('velocidadeBase') && cfg.evoluirVelocidade) {
       cfg.evoluirVelocidade = false;
       atualizar();
       avisar('Na temporada do campeonato a velocidade é fixa: a velocidade não vai evoluir.', 'aviso');
