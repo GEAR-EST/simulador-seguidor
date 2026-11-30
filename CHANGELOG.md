@@ -2,6 +2,12 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.3.2] - 2026-11-30
+
+### Alterado
+- A faixa de busca dos ganhos do AG passa a ser fixa, igual para o robô ideal e o real: Kp de 0 a 10, Ki de 0 a 30 e Kd de 0 a 0,5. A sugestão a partir do Ziegler-Nichols foi removida, porque dependia da condição em que o ZN foi feito.
+- A tabela da faixa só aparece no modo avançado, com o botão "Restaurar padrão"; o modo básico usa sempre a faixa padrão.
+
 ## [2.3.1] - 2026-11-30
 
 ### Corrigido
