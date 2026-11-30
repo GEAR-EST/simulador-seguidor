@@ -46,7 +46,7 @@ const CHAVES_LIVRES = new Set(['kp', 'ki', 'kd']);
 export class LojaParametros {
   valores: Parametros;
   /** Temporada ativa: robô e controlador fixos, só os ganhos mudam. */
-  private trava: { motivo: string; robo: ParametrosRobo; controle: ParametrosControle; modo: ModoFisico } | null = null;
+  private trava: { motivo: string; robo: ParametrosRobo; controle: ParametrosControle; modo: ModoFisico; livres: Set<string> } | null = null;
   /** Chamado quando alguém tenta mudar um valor travado. */
   aoBloquear: ((motivo: string) => void) | null = null;
   private pilha: Parametros[] = [];
@@ -115,7 +115,7 @@ export class LojaParametros {
 
   /** Indica se a chave está travada pela temporada. */
   travada(chave: string): boolean {
-    return this.trava !== null && !CHAVES_LIVRES.has(chave);
+    return this.trava !== null && !this.trava.livres.has(chave);
   }
 
   get emTemporada(): boolean {
@@ -123,9 +123,9 @@ export class LojaParametros {
   }
 
   /** Fixa robô, controlador (fora os ganhos) e modo, guardando os valores atuais para depois. */
-  iniciarTrava(motivo: string, robo: ParametrosRobo, controle: ParametrosControle, modo: ModoFisico): Parametros {
+  iniciarTrava(motivo: string, robo: ParametrosRobo, controle: ParametrosControle, modo: ModoFisico, extrasLivres: string[] = []): Parametros {
     const anterior = this.copia();
-    this.trava = { motivo, robo: { ...robo }, controle: { ...controle }, modo };
+    this.trava = { motivo, robo: { ...robo }, controle: { ...controle }, modo, livres: new Set([...CHAVES_LIVRES, ...extrasLivres]) };
     this.reaplicarTrava();
     this.pilha = [];
     this.notificar('estrutura', 'sistema');
@@ -144,9 +144,10 @@ export class LojaParametros {
 
   private reaplicarTrava(): void {
     if (!this.trava) return;
-    const { kp, ki, kd } = this.valores.controle;
+    const atual = this.valores.controle as unknown as Record<string, unknown>;
+    const livres = Object.fromEntries([...this.trava.livres].filter((k) => k in atual).map((k) => [k, atual[k]]));
     this.valores.robo = { ...this.trava.robo };
-    this.valores.controle = { ...this.trava.controle, kp, ki, kd };
+    this.valores.controle = { ...this.trava.controle, ...livres };
     this.valores.modoFisico = this.trava.modo;
   }
 
