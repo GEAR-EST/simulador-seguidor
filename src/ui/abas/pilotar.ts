@@ -2,6 +2,7 @@
  * Aba Pilotar: o robô com PID ajustado à mão. Gráficos primeiro, ganhos depois.
  */
 import { paraCSV } from '../../nucleo/csv';
+import { FAIXAS_PADRAO } from '../../nucleo/genetico';
 import { LIMITES, NUM_SENSORES, PADRAO_CONTROLE } from '../../nucleo/parametros';
 import { COLUNAS_SERIE, type Simulacao } from '../../nucleo/simulacao';
 import type { Aba, Aplicacao } from '../aplicacao';
@@ -74,17 +75,17 @@ export function criarAbaPilotar(app: Aplicacao): Aba {
   controles.push(
     criarControle(secGanhos, {
       rotulo: 'Kp', unidade: 'm/s', ajuda: 'Ganho proporcional: corrige na proporção do erro atual. Mais Kp, curva mais forte.',
-      min: 0, max: 4, passo: 0.01, maxCampo: 50, casas: 3,
+      min: FAIXAS_PADRAO.kp[0], max: FAIXAS_PADRAO.kp[1], passo: 0.01, maxCampo: 50, casas: 3,
       obter: () => c().kp, definir: (v) => loja.definirControle('kp', v), padrao: () => PADRAO_CONTROLE.kp,
     }),
     criarControle(secGanhos, {
       rotulo: 'Ki', unidade: 'm/s²', ajuda: 'Ganho integral: soma o erro ao longo do tempo e corrige desvios que persistem.',
-      min: 0, max: 50, passo: 0.1, maxCampo: 500, casas: 2,
+      min: FAIXAS_PADRAO.ki[0], max: FAIXAS_PADRAO.ki[1], passo: 0.01, maxCampo: 500, casas: 3,
       obter: () => c().ki, definir: (v) => loja.definirControle('ki', v), padrao: () => PADRAO_CONTROLE.ki,
     }),
     criarControle(secGanhos, {
       rotulo: 'Kd', unidade: 'm', ajuda: 'Ganho derivativo: reage à variação do erro e amortece a oscilação.',
-      min: 0, max: 0.2, passo: 0.001, maxCampo: 2, casas: 4,
+      min: FAIXAS_PADRAO.kd[0], max: FAIXAS_PADRAO.kd[1], passo: 0.001, maxCampo: 2, casas: 4,
       obter: () => c().kd, definir: (v) => loja.definirControle('kd', v), padrao: () => PADRAO_CONTROLE.kd,
     }),
     criarControle(secGanhos, {
