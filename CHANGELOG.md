@@ -2,6 +2,12 @@
 
 Formato baseado em "Keep a Changelog"; versões seguem o versionamento semântico.
 
+## [2.3.3] - 2026-11-30
+
+### Corrigido
+- Os deslizantes de Kp, Ki e Kd na aba Pilotar vão até 10, 30 e 0,5, a mesma faixa de busca do AG (antes o Kp parava em 4 e não cabia os ganhos que o AG costuma achar). O campo numérico continua aceitando valores maiores.
+- Ki aparece com três casas decimais na aba Pilotar, como no AG e no Ziegler-Nichols.
+
 ## [2.3.2] - 2026-11-30
 
 ### Alterado
