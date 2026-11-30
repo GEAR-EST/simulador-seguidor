@@ -315,13 +315,14 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     }
     const b = r.melhor;
     const valor = (rotulo: string, v: string, un = '') => el('div', { class: 'valor-grande' }, el('span', {}, rotulo), el('strong', {}, v), el('small', {}, un));
-    const aplicado = Math.abs(loja.valores.controle.kp - b.genes.kp) < 1e-9 && Math.abs(loja.valores.controle.kd - b.genes.kd) < 1e-9 && Math.abs(loja.valores.controle.ki - b.genes.ki) < 1e-9;
+    const aplicado = jaAplicado(b.genes);
     const btAplicar = botao(aplicado ? 'Aplicado' : 'Aplicar na aba Pilotar', () => aplicar(b), `botao ${aplicado ? 'aplicado' : 'primario'}`, '', aplicado ? 'sucesso' : 'iniciar');
     const diferencas = diferencasDoTreino();
     const avisoTreino = diferencas.length === 0 ? null : el('div', { class: 'caixa-alerta', style: 'margin: 10px 0 0' }, icone('aviso', 18), el('div', {},
       `O robô mudou desde o treino (${diferencas.join(', ')}). Estes ganhos foram otimizados para o robô do treino e podem falhar no atual. `,
       botao('Voltar ao robô do treino', () => {
-        loja.restaurarParametros(roboExecucao, controleExecucao, modoExecucao);
+        const ctrl = configExecucao?.evoluirVelocidade ? { ...controleExecucao, velocidadeBase: loja.valores.controle.velocidadeBase } : controleExecucao;
+        loja.restaurarParametros(roboExecucao, ctrl, modoExecucao);
         avisar('Robô e controlador voltaram aos valores do treino.', 'sucesso', { acao: { rotulo: 'Desfazer', executar: () => loja.desfazer() } });
       }, 'botao pequeno')));
     cartaoMelhor.append(
@@ -367,11 +368,27 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     return el('div', { class: classe, style: 'margin: 0 0 10px' }, icone(taxa >= 0.9 ? 'sucesso' : 'aviso', 18), el('div', {}, texto));
   }
 
+  /** Ganhos (e a velocidade, quando ela evoluiu) já estão na aba Pilotar. */
+  function jaAplicado(g: Genes): boolean {
+    const c = loja.valores.controle;
+    const igual = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+    return igual(c.kp, g.kp) && igual(c.ki, g.ki) && igual(c.kd, g.kd) && (g.v === undefined || igual(c.velocidadeBase, g.v));
+  }
+
   function aplicar(a: Avaliacao) {
     const g = { kp: a.genes.kp, ki: a.genes.ki, kd: a.genes.kd };
     loja.aplicarGanhos(g, 'AG', true);
-    if (a.genes.v !== undefined) loja.definirControle('velocidadeBase', Math.round(a.genes.v * 100) / 100);
-    avisar(`Ganhos aplicados na aba Pilotar${a.genes.v !== undefined ? ' (com a velocidade encontrada)' : ''}.`, 'sucesso', { acao: { rotulo: 'Desfazer', executar: () => loja.desfazer() } });
+    let sufixo = '';
+    if (a.genes.v !== undefined) {
+      if (loja.travada('velocidadeBase')) {
+        sufixo = ` A velocidade fica em ${num(loja.valores.controle.velocidadeBase, 2)} m/s, fixa na temporada do campeonato.`;
+      } else {
+        // Sem arredondar: a volta na aba Pilotar é a mesma que o AG avaliou.
+        loja.definirControle('velocidadeBase', a.genes.v);
+        sufixo = ` Velocidade base: ${num(a.genes.v, 2)} m/s.`;
+      }
+    }
+    avisar(`Ganhos aplicados na aba Pilotar.${sufixo}`, 'sucesso', { acao: { rotulo: 'Desfazer', executar: () => loja.desfazer() } });
     desenharMelhor();
   }
   loja.aoMudar(() => {
