@@ -139,7 +139,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
     const ku = lerNumero(campoKu.value);
     const pu = lerNumero(campoPu.value);
     if (Number.isFinite(ku) && ku > 0 && Number.isFinite(pu) && pu > 0) {
-      app.definirZN({ ku, pu, origem: 'digitado' });
+      app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku, pu, origem: 'digitado' });
       avisar('Ku e Pu atualizados.', 'sucesso');
     } else {
       avisar('Ku e Pu devem ser números maiores que zero.', 'aviso');
@@ -280,7 +280,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
     if (kp === null) {
       const res = busca.resultado;
       if (res?.encontrado) {
-        app.definirZN({ ku: res.ku, pu: res.pu, origem: 'busca automática' });
+        app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku: res.ku, pu: res.pu, origem: 'busca automática' });
         pararAuto(`Concluído: Ku = ${num(res.ku, 3)} m/s e Pu = ${num(res.pu, 4)} s.`, 'sucesso');
       } else {
         pararAuto(`Sem ganho crítico. ${res?.motivo ?? ''}`, 'aviso');
@@ -345,7 +345,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
 
   function marcarSustentada() {
     if (!ultimoGuiado) return;
-    app.definirZN({ ku: ultimoGuiado.kp, pu: ultimoGuiado.periodo, origem: 'passo a passo' });
+    app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku: ultimoGuiado.kp, pu: ultimoGuiado.periodo, origem: 'passo a passo' });
     passoGuiado = 4;
     atualizarPassos();
     avisar('Ku e Pu registrados. Escolha uma linha da tabela.', 'sucesso');

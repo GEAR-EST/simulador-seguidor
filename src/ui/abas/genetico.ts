@@ -393,6 +393,11 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
 
   function iniciar() {
     if ((semeadura === 'zn' || semeadura === 'ambos') && !app.zn) avisar('Ainda não há resultado de Ziegler-Nichols: a semente de ZN foi ignorada.', 'aviso');
+    if (loja.emTemporada && cfg.evoluirVelocidade) {
+      cfg.evoluirVelocidade = false;
+      atualizar();
+      avisar('Na temporada do campeonato a velocidade é fixa: a velocidade não vai evoluir.', 'aviso');
+    }
     sugerirFaixas();
     worker?.terminate();
     worker = new Worker(new URL('../../trabalhadores/ag.worker.ts', import.meta.url), { type: 'module' });
@@ -436,6 +441,13 @@ export function criarAbaGenetico(app: Aplicacao): Aba {
     }
     const r = m.resultado;
     historico.push(r);
+    app.melhorAG = {
+      genes: { ...r.melhor.genes },
+      modo: modoExecucao,
+      velocidadeBase: r.melhor.genes.v ?? controleExecucao.velocidadeBase,
+      velocidadeEvoluiu: !!configExecucao?.evoluirVelocidade,
+      pista: pistaExecucao.def.id,
+    };
     gConv.adicionarPonto(sMelhor, r.geracao, r.melhor.aptidao);
     gConv.adicionarPonto(sMedia, r.geracao, r.mediaCompletas);
     progresso.textContent = `Geração ${r.geracao}: ${r.completas} de ${r.populacao.length} completaram a volta. ${r.avaliados} robôs avaliados. Sem melhora há ${r.geracoesSemMelhora} geração(ões).`;
