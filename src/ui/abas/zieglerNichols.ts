@@ -55,7 +55,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
   const painelAuto = el('div', { style: 'margin-top: 10px' });
   secModo.appendChild(painelAuto);
   painelAuto.appendChild(el('p', { class: 'texto-apoio' },
-    `O simulador aumenta Kp 25% por ensaio enquanto a oscilação diminui. Quando ela para de diminuir, refina o valor entre os dois últimos ensaios. Cada ensaio dura ${num(DURACAO_ENSAIO, 0)} s de simulação.`));
+    `O simulador aumenta Kp 25% por ensaio enquanto a oscilação diminui. Quando ela para de diminuir, refina o valor entre os dois últimos ensaios. Cada ensaio dura pelo menos ${num(DURACAO_ENSAIO, 0)} s de simulação, e mais quando a oscilação é lenta.`));
   const estadoAuto = el('p', { class: 'texto-apoio' }, 'Pronto para iniciar.');
   const btIniciarAuto = botao('Iniciar busca', () => iniciarAuto(), 'botao primario', '', 'iniciar');
   const btPararAuto = botao('Parar', () => pararAuto('Busca interrompida.', 'info'), 'botao', '', 'parar');
@@ -220,7 +220,8 @@ export function criarAbaZN(app: Aplicacao): Aba {
       app.definirCamera('seguir');
     }
     const v = loja.valores;
-    const sim = criarSimulacaoEnsaio(sintonia, v.robo, v.controle, kp, SEMENTE_ENSAIO);
+    const duracao = guiado ? 2 * DURACAO_ENSAIO : busca?.duracaoProximo ?? DURACAO_ENSAIO;
+    const sim = criarSimulacaoEnsaio(sintonia, v.robo, v.controle, kp, SEMENTE_ENSAIO, duracao);
     ensaioAtual = { sim, kp, t: [], e: [], guiado };
     grafico.limpar();
     estadoEnsaio.textContent = `Ensaio com Kp = ${num(kp, 3)} m/s em andamento.`;
