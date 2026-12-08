@@ -152,7 +152,7 @@ def a1():
     e.legend(handles=[
         Line2D([], [], color=PRETO, marker="o", markersize=3, label="completas"),
         Line2D([], [], color=AZUL, linestyle="--", marker="s", markersize=3, label="erro RMS"),
-    ], loc="upper left")
+    ], loc="upper left", handlelength=1.1, handletextpad=0.3, borderaxespad=0.2)
 
     rastros = ler("A1", "rastros.csv")
     desenhar_trecho(d2)

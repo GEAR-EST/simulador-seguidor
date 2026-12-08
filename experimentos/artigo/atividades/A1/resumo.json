@@ -1,0 +1,36 @@
+{
+  "escolhas": {
+    "a": 0.1,
+    "b": 1.128837891684689,
+    "c": 2.976351441631318,
+    "b_completa_tudo": true,
+    "b_real": 0.1,
+    "b_real_completa_tudo": false
+  },
+  "rastros": [
+    {
+      "rotulo": "a",
+      "kp": 0.1,
+      "semente": 4199532382,
+      "motivo": "saida",
+      "progresso": 0.04650459394357776,
+      "variacaoU": 0.0008614338659190581
+    },
+    {
+      "rotulo": "b",
+      "kp": 1.128837891684689,
+      "semente": 4199532382,
+      "motivo": "completa",
+      "progresso": 1,
+      "variacaoU": 0.06646819006842417
+    },
+    {
+      "rotulo": "c",
+      "kp": 2.976351441631318,
+      "semente": 193019529,
+      "motivo": "completa",
+      "progresso": 1,
+      "variacaoU": 0.32379387785633024
+    }
+  ]
+}

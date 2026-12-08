@@ -1,0 +1,86 @@
+{
+  "avisos": [
+    "C1: equipe Manual ausente (experimentos/artigo/ganhos_manuais.json sem ganhos).",
+    "C1: equipe ZN ausente (Mesmo com Kp muito pequeno a oscilação não diminui: não há ganho crítico (o robô é instável com só o termo P)).",
+    "C2: equipe Manual ausente (experimentos/artigo/ganhos_manuais.json sem ganhos)."
+  ],
+  "estatisticas": [
+    {
+      "condicao": "C2",
+      "pista": "media",
+      "comparacao": "AG x ZN",
+      "n": 20,
+      "w_mais": 0,
+      "w_menos": 210,
+      "p_bilateral": 0.0000019073486328125,
+      "mediana_diferenca": -0.487554693194922
+    },
+    {
+      "condicao": "C2",
+      "pista": "dificil",
+      "comparacao": "AG x ZN",
+      "n": 20,
+      "w_mais": 0,
+      "w_menos": 210,
+      "p_bilateral": 0.0000019073486328125,
+      "mediana_diferenca": -0.27407166723343224
+    }
+  ],
+  "classificacao": [
+    {
+      "posicao": 1,
+      "condicao": "C1",
+      "nivel": "Competidor",
+      "equipe": "Algoritmo genético",
+      "vencidas": 8,
+      "completasIsoladas": 8,
+      "tempo": 116.98500000001945,
+      "medalha": "ouro",
+      "etapas": "11111111"
+    },
+    {
+      "posicao": 2,
+      "condicao": "C1",
+      "nivel": "Competidor",
+      "equipe": "Base",
+      "vencidas": 0,
+      "completasIsoladas": 0,
+      "tempo": 0,
+      "medalha": "-",
+      "etapas": "00000000"
+    },
+    {
+      "posicao": 1,
+      "condicao": "C2",
+      "nivel": "Profissional",
+      "equipe": "Algoritmo genético",
+      "vencidas": 4,
+      "completasIsoladas": 4,
+      "tempo": 28.27500000000029,
+      "medalha": "bronze",
+      "etapas": "11110000"
+    },
+    {
+      "posicao": 2,
+      "condicao": "C2",
+      "nivel": "Profissional",
+      "equipe": "Base",
+      "vencidas": 0,
+      "completasIsoladas": 0,
+      "tempo": 0,
+      "medalha": "-",
+      "etapas": "00000000"
+    },
+    {
+      "posicao": 3,
+      "condicao": "C2",
+      "nivel": "Profissional",
+      "equipe": "Ziegler-Nichols",
+      "vencidas": 0,
+      "completasIsoladas": 0,
+      "tempo": 0,
+      "medalha": "-",
+      "etapas": "00000000"
+    }
+  ]
+}

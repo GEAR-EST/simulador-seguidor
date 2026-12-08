@@ -1,0 +1,6 @@
+posicao,condicao,nivel,equipe,vencidas,completasIsoladas,tempo,medalha,etapas
+1,C1,Competidor,Algoritmo genético,8,8,116.98500000001945,ouro,11111111
+2,C1,Competidor,Base,0,0,0,-,00000000
+1,C2,Profissional,Algoritmo genético,4,4,28.27500000000029,bronze,11110000
+2,C2,Profissional,Base,0,0,0,-,00000000
+3,C2,Profissional,Ziegler-Nichols,0,0,0,-,00000000

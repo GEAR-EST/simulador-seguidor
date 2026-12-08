@@ -1,0 +1,959 @@
+{
+  "versao": "2.3.4",
+  "node": "v24.14.1",
+  "sistema": "win32 10.0.26300 x64, 13th Gen Intel(R) Core(TM) i5-13420H",
+  "atividades": {
+    "A1": {
+      "sementes": {
+        "teste": [
+          4199532382,
+          2473389115,
+          2201910874,
+          3346667279,
+          193019529,
+          1066464745,
+          3833712842,
+          4186103340,
+          3605500135,
+          2353050393,
+          84771915,
+          2961785431,
+          3944251515,
+          3434870061,
+          1378862162,
+          965451620,
+          1344404351,
+          1949764433,
+          1011923173,
+          2074507146
+        ]
+      },
+      "parametros": {
+        "pista": "media",
+        "ideal": {
+          "modo": "ideal",
+          "robo": {
+            "distanciaRodas": 0.16,
+            "diametroRoda": 0.032,
+            "distanciaSensores": 0.15,
+            "espacamentoSensores": 0.009525,
+            "areaSensor": 0.004,
+            "suavizacaoSensor": 0.003,
+            "tauMotor": 0.05,
+            "ruidoSensor": 0.01,
+            "limiarLinha": 200
+          },
+          "controle": {
+            "kp": 0.5,
+            "ki": 0,
+            "kd": 0,
+            "periodo": 0.005,
+            "atraso": 1,
+            "velocidadeBase": 1.5,
+            "saturacaoAtiva": true,
+            "velocidadeMaxima": 8,
+            "zonaMortaAtiva": false,
+            "velocidadeMinima": 0.15
+          }
+        },
+        "real": {
+          "modo": "real",
+          "robo": {
+            "distanciaRodas": 0.16,
+            "diametroRoda": 0.032,
+            "distanciaSensores": 0.15,
+            "espacamentoSensores": 0.009525,
+            "areaSensor": 0.004,
+            "suavizacaoSensor": 0.003,
+            "tauMotor": 0.07,
+            "ruidoSensor": 0.03,
+            "limiarLinha": 200
+          },
+          "controle": {
+            "kp": 0.5,
+            "ki": 0,
+            "kd": 0,
+            "periodo": 0.005,
+            "atraso": 2,
+            "velocidadeBase": 1.5,
+            "saturacaoAtiva": true,
+            "velocidadeMaxima": 4,
+            "zonaMortaAtiva": true,
+            "velocidadeMinima": 0.2
+          }
+        },
+        "kps": [
+          0.1,
+          0.12742749857031338,
+          0.16237767391887217,
+          0.20691380811147897,
+          0.26366508987303583,
+          0.3359818286283782,
+          0.42813323987193935,
+          0.5455594781168519,
+          0.6951927961775606,
+          0.8858667904100825,
+          1.128837891684689,
+          1.438449888287663,
+          1.8329807108324356,
+          2.3357214690901222,
+          2.976351441631318,
+          3.79269019073225,
+          4.832930238571752,
+          6.158482110660264,
+          7.847599703514611,
+          10
+        ],
+        "fator_tempo_limite": 3,
+        "base_semente": 31337
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T22:57:43.106Z",
+      "duracao_s": 8.1007255
+    },
+    "A2": {
+      "sementes": {
+        "teste": [
+          4199532382,
+          2473389115,
+          2201910874,
+          3346667279,
+          193019529,
+          1066464745,
+          3833712842,
+          4186103340,
+          3605500135,
+          2353050393,
+          84771915,
+          2961785431,
+          3944251515,
+          3434870061,
+          1378862162,
+          965451620,
+          1344404351,
+          1949764433,
+          1011923173,
+          2074507146
+        ]
+      },
+      "parametros": {
+        "pista": "media",
+        "kp_ideal": 1.128837891684689,
+        "kp_real": 0.1,
+        "kds": [
+          0,
+          0.025,
+          0.05,
+          0.075,
+          0.1,
+          0.125,
+          0.15,
+          0.175,
+          0.2,
+          0.225,
+          0.25,
+          0.275,
+          0.3,
+          0.325,
+          0.35,
+          0.375,
+          0.4,
+          0.425,
+          0.45,
+          0.475,
+          0.5
+        ],
+        "ideal": {
+          "modo": "ideal",
+          "robo": {
+            "distanciaRodas": 0.16,
+            "diametroRoda": 0.032,
+            "distanciaSensores": 0.15,
+            "espacamentoSensores": 0.009525,
+            "areaSensor": 0.004,
+            "suavizacaoSensor": 0.003,
+            "tauMotor": 0.05,
+            "ruidoSensor": 0.01,
+            "limiarLinha": 200
+          },
+          "controle": {
+            "kp": 0.5,
+            "ki": 0,
+            "kd": 0,
+            "periodo": 0.005,
+            "atraso": 1,
+            "velocidadeBase": 1.5,
+            "saturacaoAtiva": true,
+            "velocidadeMaxima": 8,
+            "zonaMortaAtiva": false,
+            "velocidadeMinima": 0.15
+          }
+        },
+        "real": {
+          "modo": "real",
+          "robo": {
+            "distanciaRodas": 0.16,
+            "diametroRoda": 0.032,
+            "distanciaSensores": 0.15,
+            "espacamentoSensores": 0.009525,
+            "areaSensor": 0.004,
+            "suavizacaoSensor": 0.003,
+            "tauMotor": 0.07,
+            "ruidoSensor": 0.03,
+            "limiarLinha": 200
+          },
+          "controle": {
+            "kp": 0.5,
+            "ki": 0,
+            "kd": 0,
+            "periodo": 0.005,
+            "atraso": 2,
+            "velocidadeBase": 1.5,
+            "saturacaoAtiva": true,
+            "velocidadeMaxima": 4,
+            "zonaMortaAtiva": true,
+            "velocidadeMinima": 0.2
+          }
+        }
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T22:58:08.819Z",
+      "duracao_s": 25.7096471
+    },
+    "A3": {
+      "sementes": {
+        "teste": [
+          1979597231,
+          1322130998,
+          3292798304,
+          1756053662,
+          183780412,
+          2757814873,
+          849453943,
+          3808607980,
+          1025528959,
+          2019388228,
+          3740014058,
+          3185754289,
+          1420014669,
+          2760541057,
+          283778647,
+          3255043000,
+          3580917358,
+          195207289,
+          3141720503,
+          2907091498
+        ]
+      },
+      "parametros": {
+        "pista": "facil",
+        "condicao": {
+          "modo": "ideal",
+          "robo": {
+            "distanciaRodas": 0.16,
+            "diametroRoda": 0.032,
+            "distanciaSensores": 0.15,
+            "espacamentoSensores": 0.009525,
+            "areaSensor": 0.004,
+            "suavizacaoSensor": 0.003,
+            "tauMotor": 0.05,
+            "ruidoSensor": 0.01,
+            "limiarLinha": 200
+          },
+          "controle": {
+            "kp": 0.5,
+            "ki": 0,
+            "kd": 0,
+            "periodo": 0.005,
+            "atraso": 1,
+            "velocidadeBase": 1.5,
+            "saturacaoAtiva": true,
+            "velocidadeMaxima": 8,
+            "zonaMortaAtiva": false,
+            "velocidadeMinima": 0.15
+          }
+        },
+        "kp": 1.128837891684689,
+        "kd": 0.15,
+        "kis": [
+          0,
+          0.8983006520552592,
+          30
+        ],
+        "saturacao": [
+          false,
+          true
+        ],
+        "curva": {
+          "inicio": 1.3,
+          "fim": 3.1849555921538757,
+          "raio": 0.4,
+          "angulo": -270
+        }
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T22:58:10.008Z",
+      "duracao_s": 1.1871661999999996
+    },
+    "A4": {
+      "sementes": {
+        "ensaio": 7,
+        "teste": {
+          "facil": [
+            1979597231,
+            1322130998,
+            3292798304,
+            1756053662,
+            183780412,
+            2757814873,
+            849453943,
+            3808607980,
+            1025528959,
+            2019388228,
+            3740014058,
+            3185754289,
+            1420014669,
+            2760541057,
+            283778647,
+            3255043000,
+            3580917358,
+            195207289,
+            3141720503,
+            2907091498
+          ],
+          "media": [
+            4199532382,
+            2473389115,
+            2201910874,
+            3346667279,
+            193019529,
+            1066464745,
+            3833712842,
+            4186103340,
+            3605500135,
+            2353050393,
+            84771915,
+            2961785431,
+            3944251515,
+            3434870061,
+            1378862162,
+            965451620,
+            1344404351,
+            1949764433,
+            1011923173,
+            2074507146
+          ],
+          "dificil": [
+            817755442,
+            3815250202,
+            161156717,
+            2696374452,
+            1333714848,
+            4197946444,
+            804009000,
+            15315177,
+            3286990898,
+            378776184,
+            1367264730,
+            953486056,
+            2320924182,
+            2466692418,
+            173324963,
+            3876952871,
+            2370857192,
+            1794035271,
+            1341101088,
+            150140824
+          ]
+        }
+      },
+      "parametros": {
+        "condicoes": [
+          {
+            "id": "ideal_1.5",
+            "nome": "Ideal, 1,5 m/s",
+            "modo": "ideal",
+            "v": 1.5,
+            "robo": {
+              "distanciaRodas": 0.16,
+              "diametroRoda": 0.032,
+              "distanciaSensores": 0.15,
+              "espacamentoSensores": 0.009525,
+              "areaSensor": 0.004,
+              "suavizacaoSensor": 0.003,
+              "tauMotor": 0.05,
+              "ruidoSensor": 0.01,
+              "limiarLinha": 200
+            },
+            "controle": {
+              "kp": 0.5,
+              "ki": 0,
+              "kd": 0,
+              "periodo": 0.005,
+              "atraso": 1,
+              "velocidadeBase": 1.5,
+              "saturacaoAtiva": true,
+              "velocidadeMaxima": 8,
+              "zonaMortaAtiva": false,
+              "velocidadeMinima": 0.15
+            }
+          },
+          {
+            "id": "ideal_2.5",
+            "nome": "Ideal, 2,5 m/s",
+            "modo": "ideal",
+            "v": 2.5,
+            "robo": {
+              "distanciaRodas": 0.16,
+              "diametroRoda": 0.032,
+              "distanciaSensores": 0.15,
+              "espacamentoSensores": 0.009525,
+              "areaSensor": 0.004,
+              "suavizacaoSensor": 0.003,
+              "tauMotor": 0.05,
+              "ruidoSensor": 0.01,
+              "limiarLinha": 200
+            },
+            "controle": {
+              "kp": 0.5,
+              "ki": 0,
+              "kd": 0,
+              "periodo": 0.005,
+              "atraso": 1,
+              "velocidadeBase": 2.5,
+              "saturacaoAtiva": true,
+              "velocidadeMaxima": 8,
+              "zonaMortaAtiva": false,
+              "velocidadeMinima": 0.15
+            }
+          },
+          {
+            "id": "real_1.5",
+            "nome": "Real, 1,5 m/s",
+            "modo": "real",
+            "v": 1.5,
+            "robo": {
+              "distanciaRodas": 0.16,
+              "diametroRoda": 0.032,
+              "distanciaSensores": 0.15,
+              "espacamentoSensores": 0.009525,
+              "areaSensor": 0.004,
+              "suavizacaoSensor": 0.003,
+              "tauMotor": 0.07,
+              "ruidoSensor": 0.03,
+              "limiarLinha": 200
+            },
+            "controle": {
+              "kp": 0.5,
+              "ki": 0,
+              "kd": 0,
+              "periodo": 0.005,
+              "atraso": 2,
+              "velocidadeBase": 1.5,
+              "saturacaoAtiva": true,
+              "velocidadeMaxima": 4,
+              "zonaMortaAtiva": true,
+              "velocidadeMinima": 0.2
+            }
+          }
+        ],
+        "busca": {
+          "kpInicial": 0.1,
+          "fator": 1.25,
+          "kpMaximo": 200,
+          "precisao": 0.02,
+          "refinamentos": 12,
+          "kpMinimo": 0.03,
+          "maxEnsaios": 45,
+          "duracaoMaxima": 12,
+          "semente": 7,
+          "duracao": 3,
+          "analise": {}
+        },
+        "analise": {
+          "inicio": 0.3,
+          "tolerancia": 0.05,
+          "amplitudeMinima": 0.06
+        }
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T22:58:11.512Z",
+      "duracao_s": 1.5025282000000006
+    },
+    "A5": {
+      "sementes": {
+        "ensaio": 7,
+        "observacao": "sem ruído"
+      },
+      "parametros": {
+        "L_m": [
+          0.04,
+          0.05909090909090909,
+          0.07818181818181819,
+          0.09727272727272727,
+          0.11636363636363636,
+          0.13545454545454547,
+          0.15454545454545454,
+          0.17363636363636364,
+          0.19272727272727272,
+          0.21181818181818182,
+          0.23090909090909092,
+          0.25
+        ],
+        "v": [
+          0.2,
+          0.4,
+          0.6000000000000001,
+          0.8,
+          1,
+          1.2000000000000002,
+          1.4000000000000001,
+          1.6,
+          1.8,
+          2,
+          2.2,
+          2.4000000000000004,
+          2.6,
+          2.8000000000000003,
+          3,
+          3.2,
+          3.4000000000000004,
+          3.6,
+          3.8000000000000003,
+          4
+        ],
+        "casos": [
+          {
+            "id": "continuo",
+            "nome": "Contínuo aproximado (T = 1 ms, d = 0)",
+            "tau": 0.05,
+            "periodo": 0.001,
+            "atraso": 0
+          },
+          {
+            "id": "continuo",
+            "nome": "Contínuo aproximado (T = 1 ms, d = 0)",
+            "tau": 0.07,
+            "periodo": 0.001,
+            "atraso": 0
+          },
+          {
+            "id": "amostrado",
+            "nome": "Amostrado (T = 5 ms, d = 1)",
+            "tau": 0.05,
+            "periodo": 0.005,
+            "atraso": 1
+          },
+          {
+            "id": "amostrado",
+            "nome": "Amostrado (T = 5 ms, d = 2)",
+            "tau": 0.07,
+            "periodo": 0.005,
+            "atraso": 2
+          }
+        ],
+        "kps": [
+          0.1,
+          0.125,
+          0.15625,
+          0.1953125,
+          0.244140625,
+          0.30517578125,
+          0.3814697265625,
+          0.476837158203125,
+          0.5960464477539062,
+          0.7450580596923828,
+          0.9313225746154785,
+          1.1641532182693481,
+          1.4551915228366852,
+          1.8189894035458565,
+          2.2737367544323206,
+          2.8421709430404007,
+          3.552713678800501,
+          4.440892098500626,
+          5.551115123125783,
+          6.938893903907228,
+          8.673617379884035,
+          10,
+          0.08,
+          0.064,
+          0.0512,
+          0.04096,
+          0.032768000000000005
+        ],
+        "ruidoSensor": 0,
+        "saturacaoAtiva": false,
+        "zonaMortaAtiva": false
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T22:59:40.727Z",
+      "duracao_s": 89.2056651
+    },
+    "A6": {
+      "sementes": {
+        "ensaio": 7,
+        "observacao": "sem ruído"
+      },
+      "parametros": {
+        "robo": {
+          "distanciaRodas": 0.16,
+          "diametroRoda": 0.032,
+          "distanciaSensores": 0.15,
+          "espacamentoSensores": 0.009525,
+          "areaSensor": 0.004,
+          "suavizacaoSensor": 0.003,
+          "tauMotor": 0.05,
+          "ruidoSensor": 0,
+          "limiarLinha": 200
+        },
+        "controle": {
+          "kp": 0.5,
+          "ki": 0,
+          "kd": 0,
+          "periodo": 0.005,
+          "atraso": 1,
+          "velocidadeBase": 1.5,
+          "saturacaoAtiva": true,
+          "velocidadeMaxima": 8,
+          "zonaMortaAtiva": false,
+          "velocidadeMinima": 0.15
+        },
+        "T_ms": [
+          1,
+          2,
+          5,
+          10,
+          20
+        ],
+        "d": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "busca": {
+          "kpInicial": 0.1,
+          "fator": 1.25,
+          "kpMaximo": 200,
+          "precisao": 0.02,
+          "refinamentos": 12,
+          "kpMinimo": 0.03,
+          "maxEnsaios": 45,
+          "duracaoMaxima": 12,
+          "semente": 7,
+          "duracao": 3,
+          "analise": {}
+        }
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T22:59:45.650Z",
+      "duracao_s": 4.920777499999996
+    },
+    "A7": {
+      "sementes": {
+        "ag": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "teste": [
+          4199532382,
+          2473389115,
+          2201910874,
+          3346667279,
+          193019529,
+          1066464745,
+          3833712842,
+          4186103340,
+          3605500135,
+          2353050393,
+          84771915,
+          2961785431,
+          3944251515,
+          3434870061,
+          1378862162,
+          965451620,
+          1344404351,
+          1949764433,
+          1011923173,
+          2074507146
+        ],
+        "robustez": "derivarSemente(semente da busca, 104729, i)"
+      },
+      "parametros": {
+        "pista": "media",
+        "condicao": {
+          "modo": "ideal",
+          "robo": {
+            "distanciaRodas": 0.16,
+            "diametroRoda": 0.032,
+            "distanciaSensores": 0.15,
+            "espacamentoSensores": 0.009525,
+            "areaSensor": 0.004,
+            "suavizacaoSensor": 0.003,
+            "tauMotor": 0.05,
+            "ruidoSensor": 0.01,
+            "limiarLinha": 200
+          },
+          "controle": {
+            "kp": 0.5,
+            "ki": 0,
+            "kd": 0,
+            "periodo": 0.005,
+            "atraso": 1,
+            "velocidadeBase": 2.5,
+            "saturacaoAtiva": true,
+            "velocidadeMaxima": 8,
+            "zonaMortaAtiva": false,
+            "velocidadeMinima": 0.15
+          }
+        },
+        "config": {
+          "populacao": 20,
+          "geracoes": 12,
+          "taxaMutacao": 0.2,
+          "desvioMutacao": 0.1,
+          "elites": 2,
+          "paciencia": 8,
+          "semente": 1,
+          "faixas": {
+            "kp": [
+              0,
+              10
+            ],
+            "ki": [
+              0,
+              30
+            ],
+            "kd": [
+              0,
+              0.5
+            ]
+          },
+          "sementesIniciais": [],
+          "pesoTempo": 0.5,
+          "pesoErro": 0.5,
+          "fatorTempoLimite": 3,
+          "evoluirVelocidade": false,
+          "sementesAvaliacao": 3
+        },
+        "suavidades": [
+          0,
+          0.25,
+          0.5,
+          0.75,
+          1
+        ]
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T23:01:55.057Z",
+      "duracao_s": 129.4041555
+    },
+    "A8": {
+      "sementes": {
+        "ensaio": 7,
+        "ag": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "teste": {
+          "facil": [
+            1979597231,
+            1322130998,
+            3292798304,
+            1756053662,
+            183780412,
+            2757814873,
+            849453943,
+            3808607980,
+            1025528959,
+            2019388228,
+            3740014058,
+            3185754289,
+            1420014669,
+            2760541057,
+            283778647,
+            3255043000,
+            3580917358,
+            195207289,
+            3141720503,
+            2907091498
+          ],
+          "media": [
+            4199532382,
+            2473389115,
+            2201910874,
+            3346667279,
+            193019529,
+            1066464745,
+            3833712842,
+            4186103340,
+            3605500135,
+            2353050393,
+            84771915,
+            2961785431,
+            3944251515,
+            3434870061,
+            1378862162,
+            965451620,
+            1344404351,
+            1949764433,
+            1011923173,
+            2074507146
+          ],
+          "dificil": [
+            817755442,
+            3815250202,
+            161156717,
+            2696374452,
+            1333714848,
+            4197946444,
+            804009000,
+            15315177,
+            3286990898,
+            378776184,
+            1367264730,
+            953486056,
+            2320924182,
+            2466692418,
+            173324963,
+            3876952871,
+            2370857192,
+            1794035271,
+            1341101088,
+            150140824
+          ]
+        },
+        "campeonato": "sementeEtapa(i) = 2026 + 17 i"
+      },
+      "parametros": {
+        "condicoes": [
+          {
+            "id": "C1",
+            "nome": "C1 (ideal, 2,5 m/s)",
+            "modo": "ideal",
+            "v": 2.5,
+            "nivel": "competidor",
+            "robo": {
+              "distanciaRodas": 0.16,
+              "diametroRoda": 0.032,
+              "distanciaSensores": 0.15,
+              "espacamentoSensores": 0.009525,
+              "areaSensor": 0.004,
+              "suavizacaoSensor": 0.003,
+              "tauMotor": 0.05,
+              "ruidoSensor": 0.01,
+              "limiarLinha": 200
+            },
+            "controle": {
+              "kp": 0.5,
+              "ki": 0,
+              "kd": 0,
+              "periodo": 0.005,
+              "atraso": 1,
+              "velocidadeBase": 2.5,
+              "saturacaoAtiva": true,
+              "velocidadeMaxima": 8,
+              "zonaMortaAtiva": false,
+              "velocidadeMinima": 0.15
+            }
+          },
+          {
+            "id": "C2",
+            "nome": "C2 (real, 1,5 m/s)",
+            "modo": "real",
+            "v": 1.5,
+            "nivel": "profissional",
+            "robo": {
+              "distanciaRodas": 0.16,
+              "diametroRoda": 0.032,
+              "distanciaSensores": 0.15,
+              "espacamentoSensores": 0.009525,
+              "areaSensor": 0.004,
+              "suavizacaoSensor": 0.003,
+              "tauMotor": 0.07,
+              "ruidoSensor": 0.03,
+              "limiarLinha": 200
+            },
+            "controle": {
+              "kp": 0.5,
+              "ki": 0,
+              "kd": 0,
+              "periodo": 0.005,
+              "atraso": 2,
+              "velocidadeBase": 1.5,
+              "saturacaoAtiva": true,
+              "velocidadeMaxima": 4,
+              "zonaMortaAtiva": true,
+              "velocidadeMinima": 0.2
+            }
+          }
+        ],
+        "config_ag": {
+          "populacao": 20,
+          "geracoes": 12,
+          "taxaMutacao": 0.2,
+          "desvioMutacao": 0.1,
+          "elites": 2,
+          "paciencia": 8,
+          "semente": 1,
+          "faixas": {
+            "kp": [
+              0,
+              10
+            ],
+            "ki": [
+              0,
+              30
+            ],
+            "kd": [
+              0,
+              0.5
+            ]
+          },
+          "sementesIniciais": [],
+          "pesoTempo": 0.5,
+          "pesoErro": 0.5,
+          "fatorTempoLimite": 3,
+          "evoluirVelocidade": false,
+          "sementesAvaliacao": 3
+        },
+        "manual": {
+          "participante_experiencia_previa_pid": null,
+          "C1": {
+            "kp": null,
+            "ki": null,
+            "kd": null,
+            "tentativas": null,
+            "tempo_min": null,
+            "arquivo_historico": null
+          },
+          "C2": {
+            "kp": null,
+            "ki": null,
+            "kd": null,
+            "tentativas": null,
+            "tempo_min": null,
+            "arquivo_historico": null
+          }
+        }
+      },
+      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "codigo_modificado": false,
+      "data": "2026-12-08T23:04:18.003Z",
+      "duracao_s": 142.94512250000002
+    }
+  }
+}

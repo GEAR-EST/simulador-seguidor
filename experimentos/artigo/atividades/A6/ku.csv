@@ -1,0 +1,21 @@
+T_ms,d,ku_previsto,ku_medido,erro_relativo_pct,pu_s,ensaios,motivo
+1,0,17.719742731079002,,,,35,A oscilação continuou amortecendo até o ganho máximo da busca.
+2,0,8.828746508833861,14.735386820513364,66.90236610338104,0.04967805811107948,28,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+5,0,3.491724564813244,4.027838886409334,15.353854854378095,0.09578741830527755,22,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 96% a cada ciclo).
+10,0,1.7085798272360244,1.7937969997496312,4.987602636715135,0.14629574133708328,18,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+20,0,0.80890670811466,0.8100864574465834,0.14584491883779804,0.22454707428178253,15,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 96% a cada ciclo).
+1,1,5.851644772713968,7.757919228897728,32.5767289407699,0.06852626286544432,25,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+2,1,2.8856932312822625,3.1776437161565094,10.11716982627839,0.10811049560573736,21,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+5,1,1.0996371399275506,1.1164506108087953,1.5290017289114464,0.18727701257940302,16,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 96% a cada ciclo).
+10,1,0.49286230746316506,0.48353394397998506,-1.8926915980234853,0.29962844094678703,13,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+20,1,0.1656592189549444,0.16066962410904526,-3.0119632806286503,0.5812202724708796,8,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 96% a cada ciclo).
+1,2,3.478261745712905,3.972054645195637,14.196542284126577,0.09634221692936208,22,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+2,2,1.695920633080558,1.7689535024438974,4.306384858982382,0.14691466376741247,18,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+5,2,0.6155257155074408,0.6044174299749814,-1.804682607501096,0.2634988082835774,14,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+10,2,0.23528618159975104,0.22769614242797645,-3.2258754509799985,0.4711814569161606,9,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+20,2,,,,,6,Mesmo com Kp muito pequeno a oscilação não diminui: não há ganho crítico (o robô é instável com só o termo P).
+1,3,2.460277574563951,2.6507319699504466,7.741175115992787,0.11872519920888827,20,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+2,3,1.1841513693733643,1.213894015987943,2.511726742360487,0.178705283504883,17,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 97% a cada ciclo).
+5,3,0.4026314568870377,0.39225982448497376,-2.575961769667148,0.3389425396229941,12,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+10,3,0.11204244885304601,0.10427270198956633,-6.9346457017111645,0.7479063341920388,6,Ku vem do ensaio cuja oscilação ficou mais perto de sustentada (amplitude 95% a cada ciclo).
+20,3,,,,,6,Mesmo com Kp muito pequeno a oscilação não diminui: não há ganho crítico (o robô é instável com só o termo P).
