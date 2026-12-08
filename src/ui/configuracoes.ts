@@ -7,7 +7,7 @@ import { condicaoRouth } from '../nucleo/linear';
 import { VERSAO } from '../nucleo/versao';
 import { PRESETS, ROTULOS_CORES, type CoresRobo } from './aparencia';
 import type { Aplicacao } from './aplicacao';
-import { avisar, botao, criarControle, criarInterruptor, criarSecao, el, formula, num, type Controle } from './componentes';
+import { avisar, botao, confirmar, criarControle, criarInterruptor, criarSecao, el, formula, num, type Controle } from './componentes';
 import { Historico, criarPaginaHistorico } from './abas/historico';
 import { icone, type NomeIcone } from './icones';
 import { definirModoAvancado } from './modo';
@@ -34,9 +34,9 @@ export function criarConfiguracoes(app: Aplicacao, historico: Historico): (pagin
   });
 
   const paginas: Pagina[] = [
+    { id: 'aparencia', titulo: 'Aparência', icone: 'paleta', conteudo: paginaAparencia(app) },
     { id: 'simulacao', titulo: 'Simulação', icone: 'ajustes', conteudo: paginaSimulacao(app) },
     { id: 'robo', titulo: 'Robô', icone: 'robo', conteudo: paginaRobo(app) },
-    { id: 'aparencia', titulo: 'Aparência', icone: 'paleta', conteudo: paginaAparencia(app) },
     { id: 'historico', titulo: 'Histórico', icone: 'historico', conteudo: criarPaginaHistorico(app, historico) },
     { id: 'manual', titulo: 'Manual', icone: 'manual', conteudo: paginaManual() },
     { id: 'sobre', titulo: 'Sobre', icone: 'info', conteudo: paginaSobre() },
@@ -54,7 +54,7 @@ export function criarConfiguracoes(app: Aplicacao, historico: Historico): (pagin
     for (const b of abas.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-selected', String(b.dataset.pagina === id));
     conteudo.scrollTop = 0;
   }
-  mostrar('simulacao');
+  mostrar('aparencia');
 
   return (pagina?: string) => {
     if (pagina) mostrar(pagina);
@@ -82,11 +82,13 @@ function paginaSimulacao(app: Aplicacao): HTMLElement {
   const secTempo = criarSecao(corpo, 'Amostragem');
   controles.push(
     criarControle(secTempo, {
+      chave: 'periodo',
       rotulo: 'Período T', unidade: 'ms', ajuda: 'Intervalo entre duas leituras dos sensores e dois cálculos do PID. Períodos maiores deixam o robô mais lento para reagir.',
       min: LIMITES.periodo[0], max: LIMITES.periodo[1], passo: 0.001, escala: 1000, casas: 0, inteiro: false,
       obter: () => c().periodo, definir: (v) => loja.definirControle('periodo', Math.round(v * 1000) / 1000), padrao: () => PADRAO_CONTROLE.periodo,
     }),
     criarControle(secTempo, {
+      chave: 'atraso',
       rotulo: 'Atraso d', unidade: 'amostras', ajuda: 'O PID usa a leitura de d períodos atrás, como um processador que demora para ler e calcular.',
       min: LIMITES.atraso[0], max: LIMITES.atraso[1], passo: 1, inteiro: true, casas: 0,
       obter: () => c().atraso, definir: (v) => loja.definirControle('atraso', v), padrao: () => PADRAO_CONTROLE.atraso,
@@ -94,14 +96,16 @@ function paginaSimulacao(app: Aplicacao): HTMLElement {
   );
   const secMotor = criarSecao(corpo, 'Limites dos motores');
   controles.push(
-    criarInterruptor(secMotor, 'Saturação', 'Uma roda não passa da velocidade máxima, mesmo que o PID peça mais.', () => c().saturacaoAtiva, (v) => loja.definirControle('saturacaoAtiva', v)),
+    criarInterruptor(secMotor, 'Saturação', 'Uma roda não passa da velocidade máxima, mesmo que o PID peça mais.', () => c().saturacaoAtiva, (v) => loja.definirControle('saturacaoAtiva', v), false, 'saturacaoAtiva'),
     criarControle(secMotor, {
+      chave: 'velocidadeMaxima',
       rotulo: 'Velocidade máxima de roda', unidade: 'm/s', ajuda: 'Limite usado quando a saturação está ligada.',
       min: 0.5, max: 6, passo: 0.05, casas: 2,
       obter: () => c().velocidadeMaxima, definir: (v) => loja.definirControle('velocidadeMaxima', v), padrao: () => PADRAO_CONTROLE.velocidadeMaxima,
     }),
-    criarInterruptor(secMotor, 'Zona morta', 'Comandos muito pequenos não fazem a roda girar, como o PWM mínimo de motores reais.', () => c().zonaMortaAtiva, (v) => loja.definirControle('zonaMortaAtiva', v)),
+    criarInterruptor(secMotor, 'Zona morta', 'Comandos muito pequenos não fazem a roda girar, como o PWM mínimo de motores reais.', () => c().zonaMortaAtiva, (v) => loja.definirControle('zonaMortaAtiva', v), false, 'zonaMortaAtiva'),
     criarControle(secMotor, {
+      chave: 'velocidadeMinima',
       rotulo: 'Velocidade mínima de roda', unidade: 'm/s', ajuda: 'Abaixo deste valor, a roda recebe comando zero (com a zona morta ligada).',
       min: 0, max: 1, passo: 0.01, casas: 2,
       obter: () => c().velocidadeMinima, definir: (v) => loja.definirControle('velocidadeMinima', v), padrao: () => PADRAO_CONTROLE.velocidadeMinima,
@@ -111,16 +115,19 @@ function paginaSimulacao(app: Aplicacao): HTMLElement {
   const r = () => loja.valores.robo;
   controles.push(
     criarControle(secSens, {
+      chave: 'ruidoSensor',
       rotulo: 'Ruído', unidade: '% da leitura', ajuda: 'Variação aleatória somada a cada leitura. Ruído alto atrapalha principalmente o termo D.',
       min: 0, max: 0.1, passo: 0.001, escala: 100, casas: 1,
       obter: () => r().ruidoSensor, definir: (v) => loja.definirRobo('ruidoSensor', v), padrao: () => PADRAO_ROBO.ruidoSensor,
     }),
     criarControle(secSens, {
+      chave: 'limiarLinha',
       rotulo: 'Limiar de linha perdida', unidade: '0 a 1000', ajuda: 'Se todos os sensores leem menos que isto, o robô considera a linha perdida e continua virando para o último lado em que a viu.',
       min: 50, max: 800, passo: 10, casas: 0, inteiro: true,
       obter: () => r().limiarLinha, definir: (v) => loja.definirRobo('limiarLinha', v), padrao: () => PADRAO_ROBO.limiarLinha,
     }),
     criarControle(secSens, {
+      chave: 'suavizacaoSensor',
       rotulo: 'Suavização da leitura', unidade: 'mm', ajuda: 'Espalhamento da luz do sensor: valores maiores tornam a transição entre linha e fundo mais gradual.',
       min: 0, max: 0.006, passo: 0.0005, escala: 1000, casas: 1,
       obter: () => r().suavizacaoSensor, definir: (v) => loja.definirRobo('suavizacaoSensor', v), padrao: () => PADRAO_ROBO.suavizacaoSensor,
@@ -144,7 +151,7 @@ function paginaRobo(app: Aplicacao): HTMLElement {
   raiz.appendChild(corpo);
   const def = (chave: keyof ParametrosRobo, rotulo: string, unidade: string, ajuda: string, min: number, max: number, passo: number, escala: number, casas: number) =>
     criarControle(corpo, {
-      rotulo, unidade, ajuda, min, max, passo, escala, casas,
+      chave, rotulo, unidade, ajuda, min, max, passo, escala, casas,
       obter: () => r()[chave] as number, definir: (v) => loja.definirRobo(chave, v as never), padrao: () => PADRAO_ROBO[chave] as number,
     });
   controles.push(
@@ -326,6 +333,22 @@ function paginaSobre(): HTMLElement {
     el('p', { class: 'texto-apoio' }, 'Simulador educacional de controle PID para um robô seguidor de linha, com sintonia manual, por Ziegler-Nichols e por algoritmo genético. Roda inteiramente no navegador, sem contas e sem rastreamento.'),
     el('p', {}, 'Código-fonte, documentação e créditos: ', link),
     el('p', { class: 'texto-apoio' }, 'Licença MIT. As regras de pista são baseadas em regras usuais de competições de seguidor de linha. Ícones: Lucide (ISC). Equações: KaTeX (MIT). Gráficos 3D: three.js (MIT).'),
+  );
+  const secDados = criarSecao(raiz, 'Dados salvos neste navegador');
+  secDados.append(
+    el('p', { class: 'texto-apoio' }, 'O simulador guarda no navegador os parâmetros, o modo, a aparência do robô, o resultado de Ziegler-Nichols, o histórico de voltas e o tamanho do painel. Nada é enviado para fora.'),
+    botao('Apagar todos os dados salvos', async () => {
+      const ok = await confirmar(
+        'Apagar todos os dados salvos',
+        'Parâmetros, aparência, resultado de Ziegler-Nichols, histórico de voltas e preferências voltam ao padrão. A página será recarregada. Não é possível desfazer.',
+        'Apagar tudo',
+        true,
+      );
+      if (!ok) return;
+      for (const k of Object.keys(localStorage)) if (k.startsWith('seguidor.')) localStorage.removeItem(k);
+      avisar('Dados apagados. Recarregando...', 'sucesso');
+      setTimeout(() => location.reload(), 600);
+    }, 'botao perigo', '', 'lixeira'),
   );
   return raiz;
 }

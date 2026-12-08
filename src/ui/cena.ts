@@ -89,6 +89,7 @@ export class Cena3D {
     this.cena.add(this.grupoPista);
 
     new ResizeObserver(() => this.redimensionar()).observe(container);
+    this.renderizador.domElement.addEventListener('wheel', (ev) => this.aplicarRoda(ev), { passive: false });
     this.redimensionar();
   }
 
@@ -242,16 +243,40 @@ export class Cena3D {
     return Math.max(this.extensao.h / 2, this.extensao.w / 2 / aspecto) * 1.06;
   }
 
+  /** Zoom da vista de cima (1 = pista inteira). Com zoom, a câmera acompanha o robô. */
+  zoomTopo = 1;
+  private readonly centroTopo = new THREE.Vector3();
+  /** Avisado quando o zoom da vista de cima muda. */
+  aoMudarZoom: ((zoom: number) => void) | null = null;
+
   private ajustarOrto(): void {
     const aspecto = this.container.clientWidth / Math.max(1, this.container.clientHeight);
-    const mh = this.meiaAlturaTopo();
+    const mh = this.meiaAlturaTopo() / this.zoomTopo;
+    const c = this.zoomTopo > 1.01 ? this.centroTopo : this.centro;
     this.orto.left = -mh * aspecto;
     this.orto.right = mh * aspecto;
     this.orto.top = mh;
     this.orto.bottom = -mh;
-    this.orto.position.set(this.centro.x, 30, this.centro.z);
-    this.orto.lookAt(this.centro);
+    this.orto.position.set(c.x, 30, c.z);
+    this.orto.lookAt(c);
     this.orto.updateProjectionMatrix();
+  }
+
+  /** Volta a vista de cima para a pista inteira. */
+  recentralizar(): void {
+    this.zoomTopo = 1;
+    this.ajustarOrto();
+    this.aoMudarZoom?.(1);
+  }
+
+  private aplicarRoda(ev: WheelEvent): void {
+    if (this.modoCamera !== 'topo' || this.transicao) return;
+    ev.preventDefault();
+    const anterior = this.zoomTopo;
+    this.zoomTopo = Math.min(15, Math.max(1, this.zoomTopo * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    if (anterior <= 1.01 && this.zoomTopo > 1.01) this.centroTopo.set(this.alvoSeguir.x, 0, -this.alvoSeguir.y);
+    this.ajustarOrto();
+    this.aoMudarZoom?.(this.zoomTopo);
   }
 
   /** Pose da câmera perspectiva que reproduz a vista de cima. */
@@ -278,6 +303,7 @@ export class Cena3D {
   }
 
   definirCamera(modo: ModoCamera): void {
+    if (modo !== 'topo' && this.zoomTopo !== 1) this.recentralizar();
     if (modo === this.modoCamera && !this.transicao) return;
     const anterior = this.modoCamera;
     this.modoCamera = modo;
@@ -331,11 +357,16 @@ export class Cena3D {
     } else if (this.modoCamera === 'seguir') {
       const alvo = this.poseSeguirAlvo();
       const atual = this.poseSeguir ?? alvo;
-      const a = 1 - Math.exp(-dt * 6);
+      const a = 1 - Math.exp(-dt * 10);
       atual.pos.lerp(alvo.pos, a);
       atual.alvo.lerp(alvo.alvo, a);
       this.poseSeguir = atual;
       this.aplicarPose(atual);
+    } else if (this.modoCamera === 'topo' && this.zoomTopo > 1.01) {
+      // Com zoom, a vista de cima acompanha o robô suavemente.
+      const a = 1 - Math.exp(-dt * 16);
+      this.centroTopo.lerp(new THREE.Vector3(this.alvoSeguir.x, 0, -this.alvoSeguir.y), a);
+      this.ajustarOrto();
     } else if (this.modoCamera === 'livre') {
       this.orbita.update();
     }

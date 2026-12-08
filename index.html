@@ -20,7 +20,7 @@
       <div class="cabecalho-grupo">
         <select id="sel-pista" title="Pista em que o robô corre" aria-label="Pista"></select>
         <span id="aviso-pista" class="aviso-pista oculto"></span>
-        <span class="campo-cabecalho">Linha</span>
+        <span class="campo-cabecalho rotulo-linha">Linha</span>
         <div class="segmentado" role="group" aria-label="Cor da linha" id="grupo-tema">
           <button type="button" data-tema="claro" title="Linha preta em fundo claro">Preta</button>
           <button type="button" data-tema="escuro" title="Linha branca em fundo preto">Branca</button>
@@ -29,7 +29,7 @@
 
       <div class="cabecalho-grupo">
         <div class="segmentado" role="group" aria-label="Câmera" id="grupo-camera">
-          <button type="button" data-camera="topo" title="Câmera de cima (ortográfica)"></button>
+          <button type="button" data-camera="topo" title="Câmera de cima: role o mouse sobre a pista para aproximar"></button>
           <button type="button" data-camera="livre" title="Câmera livre: arraste para girar, role para aproximar"></button>
           <button type="button" data-camera="seguir" title="Câmera que segue o robô"></button>
         </div>
@@ -60,6 +60,10 @@
 
       <div class="espaco"></div>
 
+      <div class="segmentado fisico" role="group" aria-label="Modo de simulação" id="grupo-fisico">
+        <button type="button" data-fisico="ideal" title="Robô ideal: motor rápido, pouco ruído, muita folga de velocidade">Ideal</button>
+        <button type="button" data-fisico="real" title="Robô real: motor mais lento, ruído, atraso, zona morta e rodas limitadas a 4 m/s">Real</button>
+      </div>
       <div class="segmentado modo" role="group" aria-label="Modo da interface" id="grupo-modo">
         <button type="button" data-modo="basico" title="Só o essencial do PID e do algoritmo genético">Básico</button>
         <button type="button" data-modo="avancado" title="Mostra todas as opções: atraso, saturação, geometria, ruído e outras">Avançado</button>

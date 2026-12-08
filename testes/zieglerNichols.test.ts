@@ -70,3 +70,18 @@ describe('Análise de oscilação e tabela', () => {
     expect(pid.kd).toBeCloseTo(1.2 * 0.05);
   });
 });
+
+describe('Busca do ganho crítico em alta velocidade', () => {
+  it('termina em poucos ensaios e concorda com o modelo linear', () => {
+    // Robô ideal: tau_m v = 0,15 m a 3 m/s, igual a L; com amostragem e atraso não há Ku.
+    for (const v of [3, 4]) {
+      const r = buscarGanhoCritico(pista, copiarRobo(), copiarControle({ velocidadeBase: v }));
+      expect(r.encontrado).toBe(false);
+      expect(r.tentativas.length).toBeLessThan(15);
+      expect(r.tentativas.every((t) => t.kp > 0)).toBe(true);
+    }
+    const ok = buscarGanhoCritico(pista, copiarRobo(), copiarControle({ velocidadeBase: 2 }));
+    expect(ok.encontrado).toBe(true);
+    expect(ok.tentativas.every((t) => t.kp > 0)).toBe(true);
+  });
+});

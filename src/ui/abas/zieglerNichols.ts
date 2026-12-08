@@ -30,6 +30,15 @@ export function criarAbaZN(app: Aplicacao): Aba {
 
   const alertaRouth = el('div', { class: 'caixa-alerta oculto' });
   raiz.appendChild(alertaRouth);
+  const notaReal = el('div', { class: 'caixa-info oculto' }, icone('info', 18), el('div', {},
+    'Robô real: o atraso maior, o motor mais lento e o ruído reduzem a margem de estabilidade numa reta, então Ku sai pequeno. ',
+    'Uma curva fechada pede uma correção grande (Kp alto), e um Kp alto só fica estável na reta com um Kd forte. ',
+    'A tabela de Ziegler-Nichols dá um Kd pequeno (0,6 Ku vezes 0,125 Pu), por isso os ganhos de ZN costumam falhar no robô real. ',
+    'O algoritmo genético encontra Kp alto com Kd alto: compare os dois.'));
+  raiz.appendChild(notaReal);
+  const atualizarNotaReal = () => notaReal.classList.toggle('oculto', loja.valores.modoFisico !== 'real');
+  loja.aoMudar(atualizarNotaReal);
+  atualizarNotaReal();
 
   // Gráfico do ensaio
   const secGraf = criarSecao(raiz, 'Erro no ensaio');
@@ -55,7 +64,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
   const painelAuto = el('div', { style: 'margin-top: 10px' });
   secModo.appendChild(painelAuto);
   painelAuto.appendChild(el('p', { class: 'texto-apoio' },
-    `O simulador aumenta Kp 25% por ensaio enquanto a oscilação diminui. Quando ela para de diminuir, refina o valor entre os dois últimos ensaios. Cada ensaio dura ${num(DURACAO_ENSAIO, 0)} s de simulação.`));
+    `O simulador aumenta Kp 25% por ensaio enquanto a oscilação diminui. Quando ela para de diminuir, refina o valor entre os dois últimos ensaios. Cada ensaio dura pelo menos ${num(DURACAO_ENSAIO, 0)} s de simulação, e mais quando a oscilação é lenta.`));
   const estadoAuto = el('p', { class: 'texto-apoio' }, 'Pronto para iniciar.');
   const btIniciarAuto = botao('Iniciar busca', () => iniciarAuto(), 'botao primario', '', 'iniciar');
   const btPararAuto = botao('Parar', () => pararAuto('Busca interrompida.', 'info'), 'botao', '', 'parar');
@@ -100,7 +109,9 @@ export function criarAbaZN(app: Aplicacao): Aba {
   let passoGuiado = 0;
 
   // Resultado e tabela
-  const secRes = criarSecao(raiz, 'Ganho crítico e tabela');
+  const secRes = criarSecao(raiz, '1. Ganho crítico encontrado');
+  secRes.appendChild(el('p', { class: 'texto-apoio' },
+    'Ku é o Kp em que a oscilação se manteve do mesmo tamanho; Pu é o tempo de uma oscilação completa. Você também pode digitar os valores.'));
   const grade = el('div', { class: 'grade-2' });
   const campoKu = el('input', { type: 'text', inputmode: 'decimal' });
   const campoPu = el('input', { type: 'text', inputmode: 'decimal' });
@@ -108,11 +119,19 @@ export function criarAbaZN(app: Aplicacao): Aba {
   secRes.appendChild(grade);
   const origemZN = el('p', { class: 'controle-ajuda' });
   secRes.appendChild(origemZN);
-  const tabela = el('table', { class: 'tabela', style: 'margin-top: 10px' });
-  secRes.appendChild(tabela);
-  secRes.append(
-    el('p', { class: 'controle-ajuda', style: 'margin-top: 8px' }, 'Regras do segundo método de Ziegler-Nichols e conversão para os ganhos do simulador:'),
-    formula(String.raw`\text{P: } K_p = 0{,}5\,K_u \qquad \text{PI: } K_p = 0{,}45\,K_u,\; T_i = \tfrac{P_u}{1{,}2} \qquad \text{PID: } K_p = 0{,}6\,K_u,\; T_i = 0{,}5\,P_u,\; T_d = 0{,}125\,P_u`, true),
+
+  const secTab = criarSecao(raiz, '2. Ganhos sugeridos pela tabela');
+  secTab.appendChild(el('p', { class: 'texto-apoio' },
+    'A partir de Ku e Pu, o método sugere três controladores: só P, PI (sem o termo D) e PID completo. Clique em Aplicar para usar um deles na aba Pilotar.'));
+  const tabela = el('table', { class: 'tabela' });
+  secTab.appendChild(tabela);
+  secTab.appendChild(el('div', { class: 'caixa-info', style: 'margin-top: 10px' }, icone('info', 18), el('div', {},
+    'Os ganhos de Ziegler-Nichols são medidos numa reta. Em curvas fechadas e em alta velocidade eles costumam ser fracos: são um ponto de partida para ajustar à mão ou para a faixa de busca do algoritmo genético.')));
+  const deOnde = criarSecao(raiz, 'De onde vêm esses números', [], { recolhivel: false });
+  deOnde.append(
+    el('p', { class: 'texto-apoio' }, 'Regras do segundo método de Ziegler-Nichols (Ti é o tempo integral e Td o tempo derivativo):'),
+    formula(String.raw`\begin{array}{lccc} & K_p & T_i & T_d \\ \hline \text{P} & 0{,}5\,K_u & - & - \\ \text{PI} & 0{,}45\,K_u & P_u/1{,}2 & - \\ \text{PID} & 0{,}6\,K_u & 0{,}5\,P_u & 0{,}125\,P_u \end{array}`, true),
+    el('p', { class: 'texto-apoio' }, 'Conversão para os ganhos usados no simulador:'),
     formula(String.raw`K_i = \frac{K_p}{T_i} \qquad K_d = K_p\,T_d`, true),
   );
 
@@ -120,7 +139,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
     const ku = lerNumero(campoKu.value);
     const pu = lerNumero(campoPu.value);
     if (Number.isFinite(ku) && ku > 0 && Number.isFinite(pu) && pu > 0) {
-      app.definirZN({ ku, pu, origem: 'digitado' });
+      app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku, pu, origem: 'digitado' });
       avisar('Ku e Pu atualizados.', 'sucesso');
     } else {
       avisar('Ku e Pu devem ser números maiores que zero.', 'aviso');
@@ -129,27 +148,48 @@ export function criarAbaZN(app: Aplicacao): Aba {
   campoKu.addEventListener('change', lerCampos);
   campoPu.addEventListener('change', lerCampos);
 
+  const NOMES_LINHA: Record<string, string> = { P: 'P (só proporcional)', PI: 'PI', PID: 'PID completo' };
+  let botoesTabela: { b: HTMLButtonElement; g: { kp: number; ki: number; kd: number } }[] = [];
+
+  function marcarAplicado() {
+    const c = loja.valores.controle;
+    for (const { b, g } of botoesTabela) {
+      const aplicado = Math.abs(c.kp - g.kp) < 1e-9 && Math.abs(c.ki - g.ki) < 1e-9 && Math.abs(c.kd - g.kd) < 1e-9;
+      b.innerHTML = '';
+      b.append(icone(aplicado ? 'sucesso' : 'iniciar', 14), aplicado ? 'Aplicado' : 'Aplicar');
+      b.className = `botao pequeno${aplicado ? ' aplicado' : ''}`;
+    }
+  }
+
   function desenharTabela() {
     const zn = app.zn;
     campoKu.value = zn ? num(zn.ku, 3) : '';
     campoPu.value = zn ? num(zn.pu, 4) : '';
     origemZN.textContent = zn ? `Origem: ${zn.origem}.` : 'Ainda sem Ku e Pu: faça a busca automática ou o passo a passo, ou digite os valores.';
     tabela.innerHTML = '';
-    tabela.appendChild(el('tr', {}, ...['Controlador', 'Kp', 'Ki', 'Kd', ''].map((c) => el('th', {}, c))));
-    if (!zn) return;
+    botoesTabela = [];
+    tabela.appendChild(el('tr', {}, ...['Controlador', 'Kp (m/s)', 'Ki (m/s²)', 'Kd (m)', ''].map((c) => el('th', {}, c))));
+    if (!zn) {
+      tabela.appendChild(el('tr', {}, el('td', { colspan: '5' }, 'Sem Ku e Pu ainda.')));
+      return;
+    }
     for (const l of tabelaZN(zn.ku, zn.pu)) {
+      const g = { kp: l.kp, ki: l.ki, kd: l.kd };
       const b = botao('Aplicar', () => {
-        loja.aplicarGanhos({ kp: l.kp, ki: l.ki, kd: l.kd }, 'Ziegler-Nichols', true);
+        loja.aplicarGanhos(g, 'Ziegler-Nichols', true);
         avisar(`Ganhos ${l.tipo} de Ziegler-Nichols aplicados na aba Pilotar.`, 'sucesso', { acao: { rotulo: 'Desfazer', executar: () => loja.desfazer() } });
         if (passoGuiado >= 4) {
           passoGuiado = 5;
           atualizarPassos();
         }
       }, 'botao pequeno');
-      tabela.appendChild(el('tr', {}, el('td', {}, l.tipo), el('td', {}, num(l.kp, 3)), el('td', {}, num(l.ki, 3)), el('td', {}, num(l.kd, 4)), el('td', {}, b)));
+      botoesTabela.push({ b, g });
+      tabela.appendChild(el('tr', {}, el('td', {}, NOMES_LINHA[l.tipo]), el('td', {}, num(l.kp, 3)), el('td', {}, num(l.ki, 3)), el('td', {}, num(l.kd, 4)), el('td', {}, b)));
     }
+    marcarAplicado();
   }
   app.aoMudarZN.add(desenharTabela);
+  loja.aoMudar(marcarAplicado);
   desenharTabela();
 
   // Ensaios animados na pista de sintonia
@@ -189,7 +229,8 @@ export function criarAbaZN(app: Aplicacao): Aba {
       app.definirCamera('seguir');
     }
     const v = loja.valores;
-    const sim = criarSimulacaoEnsaio(sintonia, v.robo, v.controle, kp, SEMENTE_ENSAIO);
+    const duracao = guiado ? 2 * DURACAO_ENSAIO : busca?.duracaoProximo ?? DURACAO_ENSAIO;
+    const sim = criarSimulacaoEnsaio(sintonia, v.robo, v.controle, kp, SEMENTE_ENSAIO, duracao);
     ensaioAtual = { sim, kp, t: [], e: [], guiado };
     grafico.limpar();
     estadoEnsaio.textContent = `Ensaio com Kp = ${num(kp, 3)} m/s em andamento.`;
@@ -239,7 +280,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
     if (kp === null) {
       const res = busca.resultado;
       if (res?.encontrado) {
-        app.definirZN({ ku: res.ku, pu: res.pu, origem: 'busca automática' });
+        app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku: res.ku, pu: res.pu, origem: 'busca automática' });
         pararAuto(`Concluído: Ku = ${num(res.ku, 3)} m/s e Pu = ${num(res.pu, 4)} s.`, 'sucesso');
       } else {
         pararAuto(`Sem ganho crítico. ${res?.motivo ?? ''}`, 'aviso');
@@ -304,7 +345,7 @@ export function criarAbaZN(app: Aplicacao): Aba {
 
   function marcarSustentada() {
     if (!ultimoGuiado) return;
-    app.definirZN({ ku: ultimoGuiado.kp, pu: ultimoGuiado.periodo, origem: 'passo a passo' });
+    app.definirZN({ modo: loja.valores.modoFisico, velocidadeBase: loja.valores.controle.velocidadeBase, ku: ultimoGuiado.kp, pu: ultimoGuiado.periodo, origem: 'passo a passo' });
     passoGuiado = 4;
     atualizarPassos();
     avisar('Ku e Pu registrados. Escolha uma linha da tabela.', 'sucesso');

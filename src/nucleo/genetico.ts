@@ -22,19 +22,31 @@ export interface Genes {
   kp: number;
   ki: number;
   kd: number;
+  /** Velocidade base (m/s), quando a velocidade também evolui. */
+  v?: number;
 }
 
-export const GENES: (keyof Genes)[] = ['kp', 'ki', 'kd'];
+export type Gene = 'kp' | 'ki' | 'kd' | 'v';
 
-export type Faixas = Record<keyof Genes, [number, number]>;
+/** Genes do PID, sempre presentes. */
+export const GENES: ('kp' | 'ki' | 'kd')[] = ['kp', 'ki', 'kd'];
+
+export type Faixas = Record<'kp' | 'ki' | 'kd', [number, number]> & { v?: [number, number] };
 
 /** Base da aptidão de voltas incompletas. */
 export const APTIDAO_INCOMPLETA = 2;
+/** Maior valor de t/t_ref considerado na aptidão de uma volta completa. */
+export const LIMITE_TEMPO_RELATIVO = 1.99;
 /** Pior aptidão possível: volta incompleta sem nenhum avanço. */
 export const APTIDAO_MAXIMA = APTIDAO_INCOMPLETA + 1;
 
 /** Faixa padrão, usada quando não há resultado de Ziegler-Nichols. */
-export const FAIXAS_PADRAO: Faixas = { kp: [0, 3], ki: [0, 10], kd: [0, 0.1] };
+/**
+ * Faixa fixa de busca, igual para o robô ideal e o real. Os melhores ganhos achados nos
+ * dois modos ficam em Kp de 2 a 5,5 e Kd de 0,07 a 0,17; a faixa dá folga sem encher a
+ * primeira geração de robôs que não completam a volta.
+ */
+export const FAIXAS_PADRAO: Faixas = { kp: [0, 10], ki: [0, 30], kd: [0, 0.5] };
 
 export interface ConfigAG {
   populacao: number;
@@ -54,8 +66,15 @@ export interface ConfigAG {
   pesoTempo: number;
   /** Peso do erro RMS, w_e. */
   pesoErro: number;
-  /** Tempo limite da volta como múltiplo de t_ref. */
+  /** Tempo limite da volta como múltiplo do tempo de referência. */
   fatorTempoLimite: number;
+  /** A velocidade base também evolui (quarto gene), dentro de faixas.v. */
+  evoluirVelocidade: boolean;
+  /**
+   * Sorteios de ruído por indivíduo. Cada robô corre uma volta com cada um e a
+   * aptidão é a do pior: só vence quem funciona com qualquer ruído, não por sorte.
+   */
+  sementesAvaliacao: number;
 }
 
 export const CONFIG_AG_PADRAO: ConfigAG = {
@@ -71,7 +90,13 @@ export const CONFIG_AG_PADRAO: ConfigAG = {
   pesoTempo: 0.5,
   pesoErro: 0.5,
   fatorTempoLimite: 3,
+  evoluirVelocidade: false,
+  sementesAvaliacao: 3,
 };
+
+export function genesAtivos(config: Pick<ConfigAG, 'evoluirVelocidade' | 'faixas'>): Gene[] {
+  return config.evoluirVelocidade && config.faixas.v ? [...GENES, 'v'] : [...GENES];
+}
 
 /** Pesos a partir do controle "rápido <-> suave" (0 = só tempo, 1 = só erro). */
 export function pesosDeSuavidade(lambda: number): { pesoTempo: number; pesoErro: number } {
@@ -79,11 +104,6 @@ export function pesosDeSuavidade(lambda: number): { pesoTempo: number; pesoErro:
   return { pesoTempo: 1 - l, pesoErro: l };
 }
 
-/** Faixa de busca sugerida a partir de ganhos de referência: de 0 a 3 vezes cada ganho. */
-export function faixasDeReferencia(g: Genes): Faixas {
-  const f = (v: number, padrao: [number, number]): [number, number] => (v > 0 ? [0, 3 * v] : padrao);
-  return { kp: f(g.kp, FAIXAS_PADRAO.kp), ki: f(g.ki, FAIXAS_PADRAO.ki), kd: f(g.kd, FAIXAS_PADRAO.kd) };
-}
 
 export interface Avaliacao {
   genes: Genes;
@@ -95,6 +115,17 @@ export interface Avaliacao {
   /** Fração da volta percorrida no sentido certo. */
   progresso: number;
   motivo: MotivoFim;
+  /** Voltas completas entre os sorteios de ruído da avaliação. */
+  completasAvaliacao: number;
+  /** Sorteios de ruído usados na avaliação. */
+  sementesAvaliacao: number;
+  /** Índice do sorteio com o pior resultado (é ele que define a aptidão). */
+  sementePior: number;
+}
+
+export interface Robustez {
+  completas: number;
+  total: number;
 }
 
 export interface ResultadoGeracao {
@@ -111,46 +142,94 @@ export interface ResultadoGeracao {
   geracoesSemMelhora: number;
 }
 
+/** Controlador com os genes do indivíduo aplicados. */
+export function controleDoIndividuo(controle: ParametrosControle, g: Genes): ParametrosControle {
+  return { ...controle, kp: g.kp, ki: g.ki, kd: g.kd, velocidadeBase: g.v ?? controle.velocidadeBase };
+}
+
 /** Opções de simulação usadas na avaliação (as mesmas na tela e no Worker). */
-export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: ParametrosControle): Partial<OpcoesSimulacao> {
+export function opcoesAvaliacao(config: ConfigAG, pista: Pista, controle: ParametrosControle, g?: Genes, sorteio = 0): Partial<OpcoesSimulacao> {
   return {
-    semente: derivarSemente(config.semente, 7919),
-    tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, controle),
+    semente: derivarSemente(config.semente, 7919, sorteio),
+    // O tempo limite usa a velocidade do próprio indivíduo, para não punir quem anda devagar.
+    tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, g ? controleDoIndividuo(controle, g) : controle),
     aoFimDaVolta: 'parar',
     registrarSerie: false,
   };
 }
 
 export function criarSimulacaoAvaliacao(
-  config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
+  config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes, sorteio = 0,
 ): Simulacao {
-  return new Simulacao(pista, robo, { ...controle, ...g }, opcoesAvaliacao(config, pista, controle));
+  return new Simulacao(pista, robo, controleDoIndividuo(controle, g), opcoesAvaliacao(config, pista, controle, g, sorteio));
 }
 
 export function aptidaoDe(r: ResultadoVolta, tRef: number, config: Pick<ConfigAG, 'pesoTempo' | 'pesoErro'>): number {
   if (!r.completa) return APTIDAO_INCOMPLETA + (1 - Math.min(1, Math.max(0, r.progresso)));
-  return config.pesoTempo * (r.tempo / tRef) + config.pesoErro * r.erroRMS;
+  // O termo de tempo é limitado para que uma volta completa nunca tenha F acima de 2
+  // (o erro RMS fica em [0, 1] e w_t + w_e = 1).
+  return config.pesoTempo * Math.min(r.tempo / tRef, LIMITE_TEMPO_RELATIVO) + config.pesoErro * Math.min(1, r.erroRMS);
 }
 
-/** Avalia um indivíduo: simula uma volta e calcula a aptidão. */
+function umaVolta(sim: Simulacao): ResultadoVolta {
+  sim.executarAteFim(Number(sim.opcoes.tempoLimite) + 5);
+  if (sim.emAndamento) sim.encerrar();
+  return sim.resultados[sim.resultados.length - 1];
+}
+
+/**
+ * Avalia um indivíduo: uma volta com cada sorteio de ruído; a aptidão e as
+ * métricas são as do pior sorteio.
+ */
 export function avaliar(
   config: ConfigAG, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes,
 ): Avaliacao {
-  const sim = criarSimulacaoAvaliacao(config, pista, robo, controle, g);
+  // t_ref usa sempre a velocidade base escolhida pelo usuário: com a velocidade
+  // evoluindo, um robô mais rápido tem t/t_ref menor que 1.
   const tRef = tempoReferencia(pista, controle);
-  sim.executarAteFim(config.fatorTempoLimite * tRef + 5);
-  if (sim.emAndamento) sim.encerrar();
-  const r = sim.resultados[sim.resultados.length - 1];
+  const n = Math.max(1, Math.round(config.sementesAvaliacao ?? 1));
+  let pior: { r: ResultadoVolta; f: number; k: number } | null = null;
+  let completas = 0;
+  for (let k = 0; k < n; k++) {
+    const r = umaVolta(criarSimulacaoAvaliacao(config, pista, robo, controle, g, k));
+    if (r.completa) completas++;
+    const f = aptidaoDe(r, tRef, config);
+    if (!pior || f > pior.f) pior = { r, f, k };
+  }
+  const { r, f, k } = pior as { r: ResultadoVolta; f: number; k: number };
   return {
     genes: { ...g },
-    aptidao: aptidaoDe(r, tRef, config),
+    aptidao: f,
     tempo: r.tempo,
     erroRMS: r.erroRMS,
     saidas: r.saidas,
     completa: r.completa,
     progresso: r.progresso,
     motivo: r.motivo,
+    completasAvaliacao: completas,
+    sementesAvaliacao: n,
+    sementePior: k,
   };
+}
+
+/**
+ * Teste de robustez: quantas voltas o robô completa com sorteios de ruído novos,
+ * independentes dos usados no treino.
+ */
+export function testarRobustez(
+  config: Pick<ConfigAG, 'semente' | 'fatorTempoLimite'>, pista: Pista, robo: ParametrosRobo, controle: ParametrosControle, g: Genes, total = 20,
+): Robustez {
+  const c = controleDoIndividuo(controle, g);
+  let completas = 0;
+  for (let i = 0; i < total; i++) {
+    const sim = new Simulacao(pista, robo, c, {
+      semente: derivarSemente(config.semente, 104729, i),
+      tempoLimite: config.fatorTempoLimite * tempoReferencia(pista, c),
+      aoFimDaVolta: 'parar',
+    });
+    if (umaVolta(sim).completa) completas++;
+  }
+  return { completas, total };
 }
 
 export class AlgoritmoGenetico {
@@ -184,24 +263,38 @@ export class AlgoritmoGenetico {
     );
   }
 
+  private get ativos(): Gene[] {
+    return genesAtivos(this.config);
+  }
+
+  private faixa(k: Gene): [number, number] {
+    return (this.config.faixas as Record<Gene, [number, number]>)[k];
+  }
+
   private limitar(g: Genes): Genes {
-    const f = this.config.faixas;
     const r = {} as Genes;
-    for (const k of GENES) r[k] = Math.min(f[k][1], Math.max(f[k][0], g[k]));
+    for (const k of this.ativos) {
+      const [a, b] = this.faixa(k);
+      r[k] = Math.min(b, Math.max(a, g[k] ?? (a + b) / 2));
+    }
     return r;
   }
 
   private aleatorio(): Genes {
-    const f = this.config.faixas;
     const r = {} as Genes;
-    for (const k of GENES) r[k] = this.rng.entre(f[k][0], f[k][1]);
+    for (const k of this.ativos) {
+      const [a, b] = this.faixa(k);
+      r[k] = this.rng.entre(a, b);
+    }
     return r;
   }
 
   private variar(g: Genes, fracao: number): Genes {
-    const f = this.config.faixas;
     const r = {} as Genes;
-    for (const k of GENES) r[k] = g[k] + this.rng.gaussiana() * fracao * (f[k][1] - f[k][0]);
+    for (const k of this.ativos) {
+      const [a, b] = this.faixa(k);
+      r[k] = (g[k] ?? (a + b) / 2) + this.rng.gaussiana() * fracao * (b - a);
+    }
     return this.limitar(r);
   }
 
@@ -238,19 +331,19 @@ export class AlgoritmoGenetico {
 
   private cruzar(a: Genes, b: Genes): Genes {
     const r = {} as Genes;
-    for (const k of GENES) {
+    for (const k of this.ativos) {
       const alfa = this.rng.uniforme();
-      r[k] = alfa * a[k] + (1 - alfa) * b[k];
+      r[k] = alfa * (a[k] as number) + (1 - alfa) * (b[k] as number);
     }
     return r;
   }
 
   private mutar(g: Genes): Genes {
-    const f = this.config.faixas;
     const r = { ...g };
-    for (const k of GENES) {
+    for (const k of this.ativos) {
       if (this.rng.uniforme() < this.config.taxaMutacao) {
-        r[k] += this.rng.gaussiana() * this.config.desvioMutacao * (f[k][1] - f[k][0]);
+        const [a, b] = this.faixa(k);
+        r[k] = (r[k] as number) + this.rng.gaussiana() * this.config.desvioMutacao * (b - a);
       }
     }
     return this.limitar(r);
@@ -320,9 +413,11 @@ export function linhasGeracoes(hist: ResultadoGeracao[]): Record<string, unknown
     melhor_kp: r.melhor.genes.kp,
     melhor_ki: r.melhor.genes.ki,
     melhor_kd: r.melhor.genes.kd,
+    melhor_v: r.melhor.genes.v ?? '',
     melhor_tempo_s: r.melhor.tempo,
     melhor_erro_rms: r.melhor.erroRMS,
     melhor_progresso: r.melhor.progresso,
+    melhor_completas_avaliacao: r.melhor.completasAvaliacao,
     melhor_motivo: r.melhor.motivo,
   }));
 }
@@ -333,10 +428,31 @@ export function linhasIndividuos(hist: ResultadoGeracao[]): Record<string, unkno
   for (const r of hist) {
     r.populacao.forEach((p, i) =>
       linhas.push({
-        geracao: r.geracao, posicao: i + 1, kp: p.genes.kp, ki: p.genes.ki, kd: p.genes.kd,
+        geracao: r.geracao, posicao: i + 1, kp: p.genes.kp, ki: p.genes.ki, kd: p.genes.kd, v: p.genes.v ?? '',
         aptidao: p.aptidao, tempo_s: p.tempo, erro_rms: p.erroRMS, progresso: p.progresso, motivo: p.motivo, completa: p.completa,
+        completas_avaliacao: p.completasAvaliacao, sorteios: p.sementesAvaliacao,
       }),
     );
   }
   return linhas;
+}
+
+/**
+ * Fronteira de Pareto entre tempo de volta e erro RMS (ambos a minimizar), só com
+ * voltas completas: os indivíduos que nenhum outro supera nos dois critérios ao mesmo
+ * tempo. Retorna em ordem crescente de tempo.
+ */
+export function fronteiraPareto<T extends { tempo: number; erroRMS: number; completa: boolean }>(pontos: T[]): T[] {
+  const ordenados = pontos
+    .filter((p) => p.completa && Number.isFinite(p.tempo))
+    .sort((a, b) => a.tempo - b.tempo || a.erroRMS - b.erroRMS);
+  const fronteira: T[] = [];
+  let melhorErro = Infinity;
+  for (const p of ordenados) {
+    if (p.erroRMS < melhorErro - 1e-12) {
+      fronteira.push(p);
+      melhorErro = p.erroRMS;
+    }
+  }
+  return fronteira;
 }

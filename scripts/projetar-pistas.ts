@@ -17,6 +17,8 @@ import { validarPista } from '../src/nucleo/validador';
 type Item = ['R', number | '?'] | ['A', number, number];
 
 interface Projeto {
+  /** Comprimento máximo próprio (m); as pistas extremas podem passar dos 60 m das regras. */
+  comprimentoMaximo?: number;
   id: string;
   nome: string;
   descricao: string;
@@ -59,6 +61,15 @@ function zigueZague(raio: number, ang: number, perna: number, n: number): Item[]
     lado = -lado;
   }
   return itens;
+}
+
+/**
+ * Excursão: sai do percurso para um lado (lado = -1 direita, +1 esquerda), percorre
+ * uma perna, faz uma curva em U e volta pela mesma perna, retomando o rumo original.
+ * As pernas de ida e volta são iguais, então o desvio não muda a posição final.
+ */
+function excursao(lado: 1 | -1, raio: number, raioU: number, perna: Item[]): Item[] {
+  return [['A', raio, 90 * lado], ...perna, ['A', raioU, -180 * lado], ...perna, ['A', raio, 90 * lado]];
 }
 
 /** Sequência de curvas em S (ondas sem reta), com giro total nulo. */
@@ -243,14 +254,94 @@ const PROJETOS: Projeto[] = [
     ],
   },
   {
+    id: 'extrema',
+    comprimentoMaximo: 90,
+    nome: 'Extrema A',
+    descricao: 'Grade de cruzamentos, longas excursões de S e zigue-zague, grampos no raio mínimo e chicanes.',
+    fechada: true,
+    largada: 0.35,
+    margem: 0.3,
+    itens: [
+      ['R', 1.5],
+      ...pente(0.25, 2.0, 2, 1),
+      ['R', 0.5],
+      ...ondas(0.1, 150, 10),
+      ['R', 0.4],
+      ['A', 0.3, -90],
+      ['R', 0.3],
+      ...zigueZague(0.1, 110, 0.4, 6),
+      ['R', 0.5],
+      ['A', 0.3, -90],
+      ['R', 0.3],
+      ['A', 0.3, -90],
+      ['R', 1.46],
+      ...pente(0.25, 3.5, 2, 1),
+      ['R', 1.2],
+      ...excursao(-1, 0.3, 0.4, [['R', 0.5], ...ondas(0.1, 150, 12), ['R', 0.6]]),
+      ['R', 0.4],
+      ...excursao(-1, 0.3, 0.4, [['R', 0.5], ...zigueZague(0.1, 90, 0.3, 8), ['R', 0.6]]),
+      ['R', '?'],
+      ['A', 0.3, 90],
+      ['R', 0.7],
+      ...laco(0.3, 0.25),
+      ['R', '?'],
+      ['A', 0.3, 90],
+      ['R', 0.3],
+      ...ondas(0.1, 160, 8),
+      ['R', 0.3],
+      ...zigueZague(0.1, 90, 0.25, 8),
+      ['R', 0.3],
+      ...pente(0.105, 0.45, 9, 1),
+      ['R', 0.3],
+      ['A', 0.3, 90],
+    ],
+  },
+  {
+    id: 'extrema_b',
+    comprimentoMaximo: 90,
+    nome: 'Extrema B',
+    descricao: 'Grade de oito cruzamentos, excursões de S e zigue-zague pelo meio, laço e grampos seguidos.',
+    fechada: true,
+    largada: 0.35,
+    margem: 0.3,
+    itens: [
+      ['R', 1.0],
+      ...pente(0.25, 2.0, 3, 1),
+      ['R', 0.3],
+      ['A', 0.3, 90],
+      ['R', 0.2],
+      ...pente(0.25, 2.45, 1, 1),
+      ['R', 0.4],
+      ...zigueZague(0.1, 90, 0.3, 4),
+      ['R', 0.6],
+      ...excursao(1, 0.3, 0.4, [['R', 0.3], ...ondas(0.1, 150, 6), ['R', 0.3]]),
+      ['R', 0.4],
+      ...excursao(1, 0.3, 0.4, [['R', 0.3], ...zigueZague(0.1, 90, 0.3, 4), ['R', 0.3]]),
+      ['R', '?'],
+      ['A', 0.3, 90],
+      ['R', 0.7],
+      ...laco(0.3, 0.25),
+      ['R', 0.8],
+      ...pente(0.105, 0.7, 7, -1),
+      ['R', '?'],
+      ['A', 0.3, 90],
+      ['R', 0.3],
+      ...ondas(0.12, 160, 12),
+      ['R', 0.4],
+      ...zigueZague(0.1, 90, 0.3, 10),
+      ['R', 0.3],
+      ['A', 0.3, 90],
+    ],
+  },
+  {
     id: 'sintonia',
     nome: 'Sintonia',
-    descricao: 'Reta de 6 m; o robô parte deslocado 15 mm para o lado. Usada pelo Ziegler-Nichols.',
+    descricao: 'Reta de 30 m; o robô parte deslocado 15 mm para o lado. Usada pelo Ziegler-Nichols.',
     fechada: false,
     largada: 0.3,
     deslocamentoInicial: 0.015,
     margem: 0.3,
-    itens: [['R', 6]],
+    itens: [['R', 30]],
   },
 ];
 
@@ -346,6 +437,7 @@ for (const p of PROJETOS) {
     },
   };
   if (p.deslocamentoInicial !== undefined) def.deslocamentoInicial = p.deslocamentoInicial;
+  if (p.comprimentoMaximo !== undefined) def.comprimentoMaximo = p.comprimentoMaximo;
   const r = validarPista(def);
   console.log(`  comprimento ${r.comprimento.toFixed(2)} m, placa ${def.placa.xmax} x ${def.placa.ymax} m, cruzamentos ${r.cruzamentos.length}`);
   for (const v of r.violacoes) console.log(`  VIOLAÇÃO: ${v}`);
