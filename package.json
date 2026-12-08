@@ -9,7 +9,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "atividades": "tsx experimentos/artigo/rodar.ts && python experimentos/artigo/graficos.py",
+    "atividade": "tsx experimentos/artigo/rodar.ts",
+    "atividades:figuras": "python experimentos/artigo/graficos.py"
   },
   "dependencies": {
     "katex": "^0.19.1",

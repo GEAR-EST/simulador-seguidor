@@ -1,0 +1,19 @@
+{
+  "participante_experiencia_previa_pid": null,
+  "C1": {
+    "kp": null,
+    "ki": null,
+    "kd": null,
+    "tentativas": null,
+    "tempo_min": null,
+    "arquivo_historico": null
+  },
+  "C2": {
+    "kp": null,
+    "ki": null,
+    "kd": null,
+    "tentativas": null,
+    "tempo_min": null,
+    "arquivo_historico": null
+  }
+}

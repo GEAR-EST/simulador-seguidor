@@ -5,3 +5,4 @@ resultados/
 .DS_Store
 .vscode/
 .claude/
+__pycache__/
