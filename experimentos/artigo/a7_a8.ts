@@ -119,7 +119,7 @@ export function a7(): SaidaAtividade {
   const limite = linhas.filter((l) => l.ganhos_no_limite !== '');
   const faixa = GANHOS.map((k) => {
     const v = linhas.map((l) => l[k]);
-    return [k, `${FAIXAS_PADRAO[k][0]} a ${FAIXAS_PADRAO[k][1]}`, num(Math.min(...v)), num(media(v)), num(Math.max(...v)),
+    return [k, `${FAIXAS_PADRAO[k][0]} a ${String(FAIXAS_PADRAO[k][1]).replace('.', ',')}`, num(Math.min(...v)), num(media(v)), num(Math.max(...v)),
       String(todas.filter((b) => noLimite(b.melhor.genes).includes(k)).length)];
   });
   const tab = linhas.map((l) => [
@@ -132,7 +132,7 @@ export function a7(): SaidaAtividade {
 
   const relatorio = `## A7. Sintonia por algoritmo genético
 
-**Parâmetros:** pista Média A, ideal a 2,5 m/s, faixa fixa padrão (Kp 0 a 10, Ki 0 a 30, Kd 0 a 0,5), 20 indivíduos, até ${GERACOES_AG} gerações após a inicial, pior de 3 sorteios; mutação, elites e paciência no padrão (${CONFIG_AG_PADRAO.taxaMutacao}; ${CONFIG_AG_PADRAO.elites}; ${CONFIG_AG_PADRAO.paciencia}). Convergência: sementes ${SEMENTES.ag.join(', ')} com s = 0,5. Compromisso: semente ${SEMENTES.ag[0]} com s em {0; 0,25; 0,5; 0,75; 1} (a de s = 0,5 é a mesma da convergência). Teste: ${VOLTAS_TESTE} voltas novas.
+**Parâmetros:** pista Média A, ideal a 2,5 m/s, faixa fixa padrão (Kp 0 a 10, Ki 0 a 30, Kd 0 a 0,5), 20 indivíduos, até ${GERACOES_AG} gerações após a inicial, pior de 3 sorteios; mutação, elites e paciência no padrão (${num(CONFIG_AG_PADRAO.taxaMutacao, 1)}; ${CONFIG_AG_PADRAO.elites}; ${CONFIG_AG_PADRAO.paciencia}). Convergência: sementes ${SEMENTES.ag.join(', ')} com s = 0,5. Compromisso: semente ${SEMENTES.ag[0]} com s em {0; 0,25; 0,5; 0,75; 1} (a de s = 0,5 é a mesma da convergência). Teste: ${VOLTAS_TESTE} voltas novas.
 
 ${tabelaMd(['Semente', 's', 'Kp', 'Ki', 'Kd', 'Aptidão (treino)', 'Gerações', 'Voltas na busca', 'Completas no teste (%)', 'Tempo (s)', 'Erro RMS', 'Robustez', 'Ganhos a menos de 5% do limite'], tab)}
 
@@ -144,9 +144,9 @@ ${tabelaMd(['Ganho', 'Faixa', 'Mínimo', 'Média', 'Máximo', 'Buscas a menos de
 
 **Fronteira de Pareto:** ${fronteira.length} pontos na união das cinco buscas de compromisso (valores do treino, pior de 3 sorteios), em A7/pareto_conjunto.csv. Os pontos de teste são médias de ${VOLTAS_TESTE} voltas e não são a mesma medida.
 
-**Expectativa:** ao aumentar s, o tempo cresce e o erro diminui. Pares consecutivos em que o tempo não diminuiu: ${nCrescTempo} de 4; em que o erro não aumentou: ${nCaiErro} de 4. ${nCrescTempo === 4 && nCaiErro === 4 ? 'Concordou.' : 'Não concordou em todos os pares.'}
+**Expectativa:** ao aumentar s, o tempo cresce e o erro diminui. Pares consecutivos em que o tempo não diminuiu: ${nCrescTempo} de 4; em que o erro não aumentou: ${nCaiErro} de 4. ${nCrescTempo === 4 && nCaiErro === 4 ? 'Concordou.' : 'Não concordou em todos os pares.'} Entre os cinco valores de s, o tempo de volta vai de ${num(Math.min(...porS.map((l) => l.tempo)))} a ${num(Math.max(...porS.map((l) => l.tempo)))} s e o erro RMS de ${num(Math.min(...porS.map((l) => l.erro_rms)))} a ${num(Math.max(...porS.map((l) => l.erro_rms)))}.
 
-**Falhas:** nenhuma de execução. ${limite.length} das ${todas.length} buscas terminaram com algum ganho a menos de 5% de um limite da faixa.
+**Falhas:** nenhuma de execução. Buscas que terminaram com algum ganho a menos de 5% de um limite da faixa: ${limite.length} de ${todas.length}.
 `;
   return {
     sementes: { ag: SEMENTES.ag, teste: sementesTeste(PISTA_AG), robustez: 'derivarSemente(semente da busca, 104729, i)' },
@@ -225,7 +225,7 @@ export function a8(): SaidaAtividade {
       const pid = tabelaZN(zn.resultado.ku, zn.resultado.pu)[2];
       equipes.push({ id: 'zn', nome: 'ZN', ganhos: [{ kp: pid.kp, ki: pid.ki, kd: pid.kd }], principal: 0, esforco: zn.execucoes, esforcoTexto: `${zn.execucoes} ensaios` });
     } else {
-      avisos.push(`${cd.id}: equipe ZN ausente (${zn.resultado.motivo})`);
+      avisos.push(`${cd.id}: equipe ZN ausente (${zn.resultado.motivo.replace(/\.$/, '')}).`);
     }
 
     const buscas = SEMENTES.ag.map((s) => buscarAG(c, s, 0.5));
@@ -235,7 +235,7 @@ export function a8(): SaidaAtividade {
     equipes.push({ id: 'ag', nome: 'AG', ganhos: buscas.map((b) => ({ kp: b.melhor.genes.kp, ki: b.melhor.genes.ki, kd: b.melhor.genes.kd })), principal, esforco: esforcoAG, esforcoTexto: num(esforcoAG, 0) });
 
     for (const e of equipes) {
-      e.ganhos.forEach((g, i) => ganhosUsados.push({ condicao: cd.id, equipe: e.nome, semente: e.id === 'ag' ? SEMENTES.ag[i] : '', principal: i === e.principal, kp: g.kp, ki: g.ki, kd: g.kd, voltas_sintonia: e.id === 'ag' ? buscas[i].voltas : e.esforco }));
+      e.ganhos.forEach((g, i) => ganhosUsados.push({ condicao: cd.id, equipe: e.nome, semente: e.id === 'ag' ? SEMENTES.ag[i] : '', principal: i === e.principal, no_limite: noLimite(g).join(' '), kp: g.kp, ki: g.ki, kd: g.kd, voltas_sintonia: e.id === 'ag' ? buscas[i].voltas : e.esforco }));
     }
 
     const rmsPorSemente = new Map<string, number[]>();
@@ -339,7 +339,7 @@ ${manual && ganhosUsados.some((g) => g.equipe === 'Manual') ? `**Sintonia manual
 
 ` : ''}**Ganhos:**
 
-${tabelaMd(['Cond.', 'Equipe', 'Semente', 'Principal', 'Kp', 'Ki', 'Kd'], ganhosUsados.map((g) => [String(g.condicao), String(g.equipe), String(g.semente || '-'), g.principal ? 'sim' : 'não', num(g.kp as number), num(g.ki as number), num(g.kd as number)]))}
+${tabelaMd(['Cond.', 'Equipe', 'Semente', 'Principal', 'Kp', 'Ki', 'Kd', 'A menos de 5% do limite do AG'], ganhosUsados.map((g) => [String(g.condicao), String(g.equipe), String(g.semente || '-'), g.principal ? 'sim' : 'não', num(g.kp as number), num(g.ki as number), num(g.kd as number), g.equipe === 'AG' ? String(g.no_limite || '-') : '-']))}
 
 **Resultados** (desfechos: completa/saída/contramão/tempo):
 

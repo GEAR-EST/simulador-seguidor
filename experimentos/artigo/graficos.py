@@ -12,7 +12,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, ScalarFormatter
 
 RAIZ = Path(__file__).resolve().parent
@@ -150,7 +152,7 @@ def a1():
     e.legend(handles=[
         Line2D([], [], color=PRETO, marker="o", markersize=3, label="completas"),
         Line2D([], [], color=AZUL, linestyle="--", marker="s", markersize=3, label="erro RMS"),
-    ], loc="center left")
+    ], loc="upper left")
 
     rastros = ler("A1", "rastros.csv")
     desenhar_trecho(d2)
@@ -166,16 +168,22 @@ def a1():
 def a2():
     fig, ax = plt.subplots(figsize=(LARGURA, 7 * CM), layout="constrained")
     melhores = ler_json("A2", "resumo.json")["melhores"]
-    for modo, cor, estilo, marca in [("ideal", PRETO, "-", "o"), ("real", AZUL, "--", "s")]:
-        d = ler("A2", f"varredura_kd_{modo}.csv")
+    series = [("ideal", "ideal", PRETO, "-", "o"), ("real", "real", AZUL, "--", "s"),
+              ("real_kp_ideal", "real", CINZA, "-.", "^")]
+    for serie, modo, cor, estilo, marca in series:
+        d = ler("A2", f"varredura_kd_{serie}.csv")
         kd = [n(r["kd"]) for r in d]
         rms = [n(r["erro_rms"]) for r in d]
-        ax.plot(kd, rms, color=cor, linestyle=estilo, label=f"modo {modo}")
+        rotulo = f"{modo}, " + r"$K_p$ = " + f"{n(d[0]['kp']):.2f}".replace(".", ",")
+        ax.plot(kd, rms, color=cor, linestyle=estilo, label=rotulo)
         # Marcador vazado: configuração que não completa todas as voltas.
         for x, y, r in zip(kd, rms, d):
             cheio = n(r["pct_completas"]) == 100
             ax.plot(x, y, marker=marca, markersize=3.5, color=cor, markerfacecolor=cor if cheio else "white", linestyle="none")
-        melhor = melhores[modo]["kd"]
+        # Sem nenhuma volta completa, o mínimo não é marcado.
+        if all(n(r["pct_completas"]) == 0 for r in d):
+            continue
+        melhor = melhores[serie]["kd"]
         y = rms[min(range(len(kd)), key=lambda i: abs(kd[i] - melhor))]
         ax.plot(melhor, y, marker="*", markersize=11, color=LARANJA, linestyle="none", zorder=4)
     ax.set_xlabel(r"$K_d$ (m)")
@@ -186,7 +194,7 @@ def a2():
         Line2D([], [], marker="*", markersize=9, color=LARANJA, linestyle="none", label="menor erro"),
         Line2D([], [], marker="o", markersize=4, color=CINZA, markerfacecolor="white", linestyle="none", label="menos de 100% completas"),
     ]
-    ax.legend(handles=h)
+    fig.legend(handles=h, loc="outside upper center", ncol=3, columnspacing=1.0)
     salvar(fig, "A2", "figA2_derivativo")
 
 
@@ -375,10 +383,13 @@ def a8():
         pistas = ["facil", "media", "dificil"]
         largura = 0.8 / len(equipes)
         for k, q in enumerate(equipes):
-            v = [n(next(r for r in res if r["condicao"] == cond and r["equipe"] == q and r["pista"] == p)["pct_completas"]) for p in pistas]
+            linhas = {r["pista"]: n(r["pct_completas"]) for r in res if r["condicao"] == cond and r["equipe"] == q}
+            if not linhas:  # equipe ausente nesta condição
+                continue
+            v = [linhas[p] for p in pistas]
             x = [i - 0.4 + largura * (k + 0.5) for i in range(len(pistas))]
             face, hachura = barra[q]
-            b.bar(x, v, largura, color=face, hatch=hachura, edgecolor=PRETO, linewidth=0.6, label=q)
+            b.bar(x, v, largura, color=face, hatch=hachura, edgecolor=PRETO, linewidth=0.6)
             # Barra de altura zero fica invisível: escreve o valor.
             for xi, vi in zip(x, v):
                 if vi == 0:
@@ -387,8 +398,11 @@ def a8():
         b.set_xlabel(f"Pista ({cond})")
         b.set_ylim(0, 108)
         b.set_ylabel("Voltas completas (%)")
-    fig.legend(handles=eixos[1][0].get_legend_handles_labels()[0] + [Line2D([], [], color=estilo[q][0], linestyle=estilo[q][1], label=f"rastro {q}") for q in equipes],
-               loc="outside upper center", ncol=len(equipes), columnspacing=1.0)
+    # Uma entrada por equipe: a hachura da barra e a linha do rastro.
+    marcas = [(Patch(facecolor=barra[q][0], hatch=barra[q][1], edgecolor=PRETO, linewidth=0.6),
+               Line2D([], [], color=estilo[q][0], linestyle=estilo[q][1])) for q in equipes]
+    fig.legend(marcas, equipes, handler_map={tuple: HandlerTuple(ndivide=None, pad=0.5)}, handlelength=4,
+               loc="outside upper center", ncol=len(equipes), columnspacing=1.2)
     salvar(fig, "A8", "figA8_comparacao")
 
 

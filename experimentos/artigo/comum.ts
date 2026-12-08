@@ -147,6 +147,8 @@ export interface Resumo {
   tempo: number;
   tempo_dp: number;
   variacao_u: number;
+  /** Fração média da volta percorrida (1 = completa). */
+  progresso: number;
   desfecho: MotivoFim;
   desfechos: Contagem;
 }
@@ -166,6 +168,7 @@ export function resumir(voltas: Volta[]): Resumo {
     tempo: media(completas.map((v) => v.r.tempo)),
     tempo_dp: desvio(completas.map((v) => v.r.tempo)),
     variacao_u: media(voltas.map((v) => v.variacaoU)),
+    progresso: media(voltas.map((v) => v.r.progresso)),
     desfecho,
     desfechos,
   };
@@ -218,7 +221,8 @@ export function lerJSON<T>(atividade: string, nome: string): T | null {
 /** Número no padrão brasileiro; '-' quando não há valor. */
 export function num(v: number | null | undefined, casas = 3): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '-';
-  return v.toFixed(casas).replace('.', ',');
+  // Evita "-0,0" em valores nulos a menos do arredondamento.
+  return v.toFixed(casas).replace(/^-(?=0(\.0*)?$)/, '').replace('.', ',');
 }
 
 /** Tabela LaTeX com o pacote booktabs. */

@@ -79,7 +79,7 @@ export function a1(): SaidaAtividade {
   const completam = ideal.filter((l) => l.pct_completas === 100);
   const relatorio = `## A1. Só o proporcional
 
-**Parâmetros:** pista Média A, ${V} m/s, Ki = Kd = 0, 20 valores de Kp em escala logarítmica de 0,1 a 10, ${VOLTAS_TESTE} voltas por valor. A varredura foi feita nos modos ideal e real (o real serve à A2).
+**Parâmetros:** pista Média A, ${num(V, 1)} m/s, Ki = Kd = 0, 20 valores de Kp em escala logarítmica de 0,1 a 10, ${VOLTAS_TESTE} voltas por valor. A varredura foi feita nos modos ideal e real (o real serve à A2).
 
 **Valores escolhidos automaticamente (modo ideal):**
 
@@ -89,15 +89,15 @@ ${tabelaMd(['Escolha', 'Kp', 'Completas (%)', 'Erro RMS', 'Desfecho', 'Variaçã
     linhaEscolha('(c) maior Kp que completa alguma volta', escolhas.c),
   ])}
 
-Kp (b) no modo real: ${num(escolhas.b_real)} (${bReal.linha.pct_completas === 100 ? 'completa 100%' : `nenhum Kp completou 100%; este tem a maior taxa, ${num(bReal.linha.pct_completas, 0)}%`}), erro RMS ${num(bReal.linha.erro_rms)}.
+Kp (b) no modo real: ${bReal.todasCompletas ? `${num(escolhas.b_real)} (completa 100%), erro RMS ${num(bReal.linha.erro_rms)}.` : `**não existe**, porque nenhum Kp completou 100% (maior taxa: ${num(Math.max(...real.map((l) => l.pct_completas)), 0)}%). Regra de reserva, fixada antes de simular: entre os de maior taxa, o de menor erro RMS. Ela dá Kp = ${num(escolhas.b_real)}, que percorre em média ${num(100 * bReal.linha.progresso, 0)}% da volta; o erro RMS (${num(bReal.linha.erro_rms)}) vem de voltas incompletas.`}
 
-**Números principais:** no ideal, ${completam.length} dos 20 valores completaram 100% das voltas${completam.length ? ` (Kp de ${num(completam[0].kp)} a ${num(completam[completam.length - 1].kp)})` : ''}. No real, ${real.filter((l) => l.pct_completas === 100).length} dos 20.
+**Números principais:** valores de Kp que completaram 100% das voltas: ${completam.length} de 20 no ideal${completam.length ? ` (${completam.map((l) => num(l.kp)).join('; ')})` : ''} e ${real.filter((l) => l.pct_completas === 100).length} de 20 no real.
 
 **Rastros salvos:** ${usados.map((u) => `(${u.rotulo}) semente ${u.semente}, desfecho ${u.motivo}, ${num(100 * u.progresso, 0)}% da volta`).join('; ')}.
 
 **Expectativa:** ganho baixo sai nas curvas: ${a && a.desfechos.saida > a.voltas / 2 ? 'concordou' : 'não concordou'} ((a): ${a ? `${a.desfechos.saida} saídas em ${a.voltas}` : 'não existe'}). Ganho alto oscila: ${c && b.linha.variacao_u < c.variacao_u ? 'a variação de u em (c) é maior que em (b)' : 'a variação de u em (c) não é maior que em (b)'}.
 
-**Falhas:** ${!escolhas.a ? 'não houve Kp com menos de 50% de conclusão. ' : ''}${!b.todasCompletas ? 'nenhum Kp completou 100% no ideal. ' : ''}${escolhas.a && escolhas.b && escolhas.c ? 'nenhuma.' : ''}
+**Falhas:** ${!escolhas.a ? 'não houve Kp com menos de 50% de conclusão. ' : ''}${!b.todasCompletas ? 'nenhum Kp completou 100% no ideal. ' : ''}${!bReal.todasCompletas ? 'o Kp (b) do modo real não existe pela definição.' : escolhas.a && escolhas.c ? 'nenhuma.' : ''}
 `;
   return {
     sementes: { teste: sementesTeste(PISTA_A1) },
@@ -109,43 +109,52 @@ Kp (b) no modo real: ${num(escolhas.b_real)} (${bReal.linha.pct_completas === 10
 interface ResumoA2 {
   ideal: Ganhos;
   real: Ganhos;
+  real_kp_ideal: Ganhos;
 }
 
 export function a2(): SaidaAtividade {
   const esc = lerJSON<{ escolhas: EscolhasA1 }>('A1', 'resumo.json')!.escolhas;
   const melhores = {} as ResumoA2;
   const linhasTab: string[][] = [];
-  const optimos: Record<string, { kd: number; rms: number }> = {};
-  for (const modo of ['ideal', 'real'] as const) {
-    const kp = modo === 'ideal' ? esc.b : esc.b_real;
+  const optimos: Record<string, { kd: number; pct: number }> = {};
+  // "real_kp_ideal" é complementar: o modo real com o mesmo Kp do ideal.
+  for (const [serie, modo, kp, nome] of [
+    ['ideal', 'ideal', esc.b, 'ideal'],
+    ['real', 'real', esc.b_real, 'real'],
+    ['real_kp_ideal', 'real', esc.b, 'real com o Kp do ideal (complementar)'],
+  ] as const) {
     const c = condicao(modo, V);
     const linhas: Linha[] = kds.map((kd) => ({ kp, kd, ...testar(PISTA_A1, c, { kp, ki: 0, kd }).resumo }));
-    gravarCSV('A2', `varredura_kd_${modo}.csv`, linhas.map((l) => ({ kd: l.kd, kp: l.kp, ...linhaResumo(l) })));
+    gravarCSV('A2', `varredura_kd_${serie}.csv`, linhas.map((l) => ({ kd: l.kd, kp: l.kp, ...linhaResumo(l) })));
     const m = melhorPorErro(linhas);
-    melhores[modo] = { kp, ki: 0, kd: m.linha.kd };
-    optimos[modo] = { kd: m.linha.kd, rms: m.linha.erro_rms };
+    melhores[serie] = { kp, ki: 0, kd: m.linha.kd };
+    optimos[serie] = { kd: m.linha.kd, pct: m.linha.pct_completas };
     const ultimo = linhas[linhas.length - 1];
     linhasTab.push([
-      modo, num(kp), num(m.linha.kd), num(m.linha.erro_rms), num(m.linha.pct_completas, 0), num(m.linha.variacao_u, 4),
+      nome, num(kp), num(m.linha.kd), num(m.linha.erro_rms), num(m.linha.pct_completas, 0), num(m.linha.variacao_u, 4),
       `${num(linhas[0].erro_rms)} (${num(linhas[0].pct_completas, 0)}%)`, `${num(ultimo.erro_rms)} (${num(ultimo.pct_completas, 0)}%)`,
       String(linhas.filter((l) => l.pct_completas === 100).length),
     ]);
   }
   gravarJSON('A2', 'resumo.json', { melhores });
 
-  const subida = (modo: 'ideal' | 'real') => {
-    const linha = linhasTab[modo === 'ideal' ? 0 : 1];
-    return linha[7];
+  const compara = (serie: 'real' | 'real_kp_ideal') => {
+    const o = optimos[serie];
+    const sinal = o.kd < optimos.ideal.kd ? 'menor que o' : o.kd > optimos.ideal.kd ? 'maior que o' : 'igual ao';
+    return `Kd ótimo ${num(o.kd)}, ${sinal} do ideal (${num(optimos.ideal.kd)}), com ${num(o.pct, 0)}% de voltas completas`;
   };
   const relatorio = `## A2. A ação derivativa
 
-**Parâmetros:** pista Média A, ${V} m/s, Ki = 0, 21 valores de Kd de 0 a 0,5, ${VOLTAS_TESTE} voltas por valor. Kp fixo no valor (b) da A1 de cada modo. A variação de u é a média de |u[k] - u[k-1]| entre amostras.
+**Parâmetros:** pista Média A, ${num(V, 1)} m/s, Ki = 0, 21 valores de Kd de 0 a 0,5, ${VOLTAS_TESTE} voltas por valor. Kp fixo no valor (b) da A1 de cada modo. A variação de u é a média de |u[k] - u[k-1]| entre amostras.
 
 ${tabelaMd(['Modo', 'Kp', 'Kd de menor erro', 'Erro RMS no mínimo', 'Completas (%)', 'Variação de u (m/s)', 'RMS em Kd = 0', 'RMS em Kd = 0,5', 'Valores com 100%'], linhasTab)}
 
-**Expectativa** (no real, Kd ótimo menor ou mínimo mais raso): Kd ótimo no real ${optimos.real.kd < optimos.ideal.kd ? 'menor que' : optimos.real.kd > optimos.ideal.kd ? 'maior que' : 'igual a'} o do ideal (${num(optimos.real.kd)} e ${num(optimos.ideal.kd)}). ${optimos.real.kd < optimos.ideal.kd ? 'Concordou.' : 'Pelo critério do Kd ótimo, não concordou; a profundidade do mínimo pode ser avaliada na figura figA2 (RMS em Kd = 0,5: ideal ' + subida('ideal') + ', real ' + subida('real') + ').'}
+**Expectativa** (no real, Kd ótimo menor ou mínimo mais raso):
 
-**Falhas:** nenhuma de execução.
+- Pelo protocolo (Kp (b) do modo real): ${compara('real')}.${optimos.real.pct === 0 ? ' Como nenhuma volta se completa, a comparação **não é conclusiva**.' : ''}
+- Complementar (mesmo Kp nos dois modos): ${compara('real_kp_ideal')}.
+
+**Falhas:** nenhuma de execução. A série complementar não estava no pedido; foi acrescentada porque o Kp (b) do modo real não existe.
 `;
   return {
     sementes: { teste: sementesTeste(PISTA_A1) },
@@ -206,15 +215,19 @@ export function a3(): SaidaAtividade {
     const [x, y] = [false, true].map((s) => linhas.find((l) => l.ki === ki && l.saturacao === s)!);
     return x.erro_rms === y.erro_rms && x.pct_completas === y.pct_completas;
   });
+  const difSaturacao = Math.max(...kis.map((ki) => {
+    const [x, y] = [false, true].map((s) => linhas.find((l) => l.ki === ki && l.saturacao === s)!);
+    return Math.abs((x.erro_rms as number) - (y.erro_rms as number));
+  }));
   const relatorio = `## A3. A ação integral
 
-**Parâmetros:** pista Fácil A (a de curva de raio constante mais extensa entre todas as pistas: raio ${num(curva.raio, 2)} m, ${Math.abs(curva.angulo)} graus, de s = ${num(curva.inicio, 2)} a ${num(curva.fim, 2)} m), modo ideal a ${V} m/s, Kp = ${num(g.kp)} e Kd = ${num(g.kd)} (melhores da A2, ideal), ${VOLTAS_TESTE} voltas por caso. Saturação ligada usa o limite padrão do modo ideal, 8 m/s por roda.
+**Parâmetros:** pista Fácil A (a de curva de raio constante mais extensa entre todas as pistas: raio ${num(curva.raio, 2)} m, ${Math.abs(curva.angulo)} graus, de s = ${num(curva.inicio, 2)} a ${num(curva.fim, 2)} m), modo ideal a ${num(V, 1)} m/s, Kp = ${num(g.kp)} e Kd = ${num(g.kd)} (melhores da A2, ideal), ${VOLTAS_TESTE} voltas por caso. Saturação ligada usa o limite padrão do modo ideal, 8 m/s por roda.
 
-**Ki moderado:** ${num(kiModerado)}, definido antes de simular pela regra Ti = Kp / Ki igual à duração da curva longa a ${V} m/s (${num(duracaoCurva)} s), para que o integrador atue na escala de tempo da curva.
+**Ki moderado:** ${num(kiModerado)}, definido antes de simular pela regra Ti = Kp / Ki igual à duração da curva longa a ${num(V, 1)} m/s (${num(duracaoCurva)} s), para que o integrador atue na escala de tempo da curva.
 
 ${tabelaMd(['Ki', 'Saturação', 'Erro médio na curva', 'Erro RMS', 'Completas (%)', 'Maior módulo da parcela I (m/s)', 'Amostras saturadas (%)'], tab)}
 
-**Expectativa:** o integrador reduz o módulo do erro médio na curva (Ki moderado contra Ki = 0): ${reduz ? 'concordou' : 'não concordou'}. Acúmulo durante a saturação: ${saturacoes.every((s) => s === 0) ? 'não pôde ser observado, porque nenhuma amostra saturou com o limite de 8 m/s' : `houve saturação em ${num(Math.max(...saturacoes), 2)}% das amostras no pior caso`}${iguais ? '; os resultados com saturação ligada e desligada foram idênticos' : ''}.
+**Expectativa:** o integrador reduz o módulo do erro médio na curva (Ki moderado contra Ki = 0): ${reduz ? 'concordou' : 'não concordou'}. Acúmulo durante a saturação: ${saturacoes.every((s) => s === 0) ? 'não pôde ser observado, porque nenhuma amostra saturou com o limite de 8 m/s' : `a saturação atingiu no máximo ${num(Math.max(...saturacoes), 2)}% das amostras`}${iguais ? '; os resultados com saturação ligada e desligada foram idênticos' : `; entre saturação ligada e desligada o erro RMS mudou no máximo ${num(difSaturacao, 4)}`}. Com Ki = 30 não houve perda de voltas. **Estes dados não mostram acúmulo do integrador por saturação.**
 
 **Falhas:** nenhuma de execução. O simulador não tem anti-acúmulo (anti-windup).
 `;

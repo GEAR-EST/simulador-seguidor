@@ -1,7 +1,8 @@
 /** A4 (Ziegler-Nichols), A5 (Routh) e A6 (amostragem e atraso). */
 import { condicaoRouth, ganhoCriticoLinear } from '../../src/nucleo/linear';
+import { calcularErro, lerSensores } from '../../src/nucleo/sensores';
 import type { ModoFisico } from '../../src/nucleo/modos';
-import { kpDeGanhoLinear, type ParametrosControle, type ParametrosRobo } from '../../src/nucleo/parametros';
+import { NUM_SENSORES, kpDeGanhoLinear, meiaLarguraBarra, type ParametrosControle, type ParametrosRobo } from '../../src/nucleo/parametros';
 import {
   ANALISE_PADRAO, BUSCA_PADRAO, BuscaGanhoCritico, DURACAO_ENSAIO, executarEnsaio, tabelaZN, type Ensaio, type ResultadoZN,
 } from '../../src/nucleo/zieglerNichols';
@@ -33,6 +34,14 @@ export function buscarZN(robo: ParametrosRobo, controle: ParametrosControle): Bu
     kp = busca.proximoKp();
   }
   return { resultado: busca.resultado as ResultadoZN, melhor: busca.melhorEnsaio, execucoes, tempoSimulado };
+}
+
+/** Ku (em Kp) do modelo linearizado amostrado; NaN quando nenhum ganho estabiliza. */
+export function kuJury(robo: ParametrosRobo, controle: ParametrosControle): number {
+  const K = ganhoCriticoLinear({
+    L: robo.distanciaSensores, tau: robo.tauMotor, v: controle.velocidadeBase, T: controle.periodo, d: controle.atraso,
+  });
+  return K === null ? NaN : kpDeGanhoLinear(K, robo);
 }
 
 export const CONDICOES_A4: { id: string; nome: string; modo: ModoFisico; v: number }[] = [
@@ -70,9 +79,10 @@ export function a4(): SaidaAtividade {
     const relogio = (performance.now() - inicio) / 1000;
     const r = b.resultado;
     gravarCSV('A4', `ensaios_${cd.id}.csv`, linhasEnsaios(b));
-    tabBusca.push([cd.nome, num(r.ku), num(r.pu, 4), String(r.tentativas.length), String(b.execucoes), num(b.tempoSimulado, 1), num(relogio, 2)]);
+    tabBusca.push([cd.nome, num(r.ku), num(kuJury(c.robo, c.controle)), num(b.melhor?.razao), num(r.pu, 4), String(r.tentativas.length), String(b.execucoes), num(b.tempoSimulado, 1), num(relogio, 2)]);
     if (!r.encontrado) {
-      falhas.push(`${cd.nome}: ${r.motivo}`);
+      const jury = kuJury(c.robo, c.controle);
+      falhas.push(`${cd.nome}: ${r.motivo.replace(/\.$/, '')}. O modelo linearizado amostrado ${Number.isFinite(jury) ? `prevê Ku = ${num(jury)}, que a busca não encontrou` : 'também não tem ganho estabilizante'}; não há ganhos de ZN nesta condição`);
       tex.push([cd.nome, '-', '-', String(r.tentativas.length), '-', '-', '-']);
       continue;
     }
@@ -105,11 +115,13 @@ export function a4(): SaidaAtividade {
 
 **Parâmetros:** busca automática do simulador na reta de sintonia (semente ${SEMENTES.ensaioZN}, configuração padrão), nas três condições; regras P, PI e PID avaliadas com ${VOLTAS_TESTE} voltas nas pistas Fácil A, Média A e Difícil A.
 
-${tabelaMd(['Condição', 'Ku (m/s)', 'Pu (s)', 'Ensaios', 'Execuções', 'Tempo simulado (s)', 'Tempo de cálculo (s)'], tabBusca)}
+${tabelaMd(['Condição', 'Ku (m/s)', 'Ku do modelo linear (Jury)', 'Razão por ciclo em Ku', 'Pu (s)', 'Ensaios', 'Execuções', 'Tempo simulado (s)', 'Tempo de cálculo (s)'], tabBusca)}
 
 "Execuções" inclui as repetições do mesmo Kp com mais tempo, que a busca faz quando a oscilação é lenta. O tempo de cálculo depende da máquina.
 
 ${tabelaMd(['Condição', 'Regra', 'Pista', 'Completas (%)', 'Erro RMS (todas)', 'Erro RMS (completas)'], tabRegras)}
+
+A busca toma como Ku o ensaio de razão mais próxima de 1 até o menor Kp que deixou de amortecer (tolerância de 5%).
 
 **Expectativa:** a busca encontra Ku e Pu nas três condições: ${falhas.length ? 'não concordou' : 'concordou'}.
 
@@ -239,7 +251,7 @@ ${tabelaMd(['Caso', 'tau_m (s)', 'Concordância (%)', 'Pontos', 'Estabilizáveis
 
 ${listaDisc.length ? tabelaMd(['tau_m (s)', 'L (mm)', 'v (m/s)', 'Resultado', 'L - tau_m v (mm)'], listaDisc) : 'Nenhum.'}
 
-**Expectativa:** no contínuo aproximado, estabilizável se e somente se L > tau_m v: ${listaDisc.length === 0 ? 'concordou em todos os pontos' : `concordou, exceto em ${listaDisc.length} pontos (tabela acima)`}.
+**Expectativa:** no contínuo aproximado, estabilizável se e somente se L > tau_m v: ${listaDisc.length === 0 ? 'concordou em todos os pontos' : `concordou, exceto em ${listaDisc.length} ponto(s) (tabela acima)${discordantes.filter((d) => d.caso === 'continuo').every((d) => Math.abs(d.distancia_fronteira_mm as number) < 1e-6) ? ', sobre a própria fronteira (L = tau_m v)' : ''}`}.
 
 **Falhas:** nenhuma de execução.
 `;
@@ -266,21 +278,39 @@ export function a6(): SaidaAtividade {
   for (const d of ATRASOS) {
     for (const T of PERIODOS) {
       const controle = { ...base.controle, periodo: T / 1000, atraso: d };
-      const K = ganhoCriticoLinear({ L: robo.distanciaSensores, tau: robo.tauMotor, v: controle.velocidadeBase, T: T / 1000, d });
-      // null: nenhum ganho estabiliza o modelo linear.
-      const previsto = K === null ? NaN : kpDeGanhoLinear(K, robo);
+      const previsto = kuJury(robo, controle);
       const b = buscarZN(robo, controle);
       const medido = b.resultado.encontrado ? b.resultado.ku : NaN;
       const erro = (100 * (medido - previsto)) / previsto;
       if (Number.isFinite(previsto)) monotonia.previsto.set(`${T}|${d}`, previsto);
       if (Number.isFinite(medido)) monotonia.medido.set(`${T}|${d}`, medido);
       if (Number.isFinite(erro)) erros.push({ d, T, erro });
-      else semPar.push(`T = ${T} ms, d = ${d}: previsto ${Number.isFinite(previsto) ? num(previsto) : 'sem ganho estabilizante'}, medido ${Number.isFinite(medido) ? num(medido) : `sem Ku (${b.resultado.motivo})`}`);
+      else semPar.push(`T = ${T} ms, d = ${d}: previsto ${Number.isFinite(previsto) ? num(previsto) : 'sem ganho estabilizante'}, medido ${Number.isFinite(medido) ? num(medido) : `sem Ku (${b.resultado.motivo.replace(/\.$/, '')})`}`);
       linhas.push({ T_ms: T, d, ku_previsto: previsto, ku_medido: medido, erro_relativo_pct: erro, pu_s: b.resultado.pu, ensaios: b.resultado.tentativas.length, motivo: b.resultado.motivo });
       tab.push([String(T), String(d), num(previsto), num(medido), num(erro, 1), num(b.resultado.pu, 4), String(b.resultado.tentativas.length)]);
     }
   }
   gravarCSV('A6', 'ku.csv', linhas);
+
+  // Diagnóstico das diferenças: sensor perto do centro e oscilação abaixo do limiar da análise.
+  const leituras = new Float64Array(NUM_SENSORES);
+  const sensor = [0.1, 0.5, 1, 2, 3, 5, 10, 15].map((mm) => {
+    lerSensores(pista('sintonia'), { x: 3, y: 0.3 - mm / 1000, theta: 0 }, robo, null, leituras);
+    const e = calcularErro(leituras, robo.limiarLinha, { ultimoLado: 1 }).erro;
+    return { desvio_mm: mm, erro_medido: e, razao_para_linear: e / (mm / 1000 / meiaLarguraBarra(robo)) };
+  });
+  gravarCSV('A6', 'sensor_perto_do_centro.csv', sensor);
+  const residual = linhas.filter((l) => Number.isFinite(l.ku_previsto as number)).map((l) => {
+    const controle = { ...base.controle, periodo: (l.T_ms as number) / 1000, atraso: l.d as number };
+    const ensaio = executarEnsaio(pista('sintonia'), robo, controle, 1.2 * (l.ku_previsto as number), SEMENTES.ensaioZN);
+    const fim = ensaio.t[ensaio.t.length - 1] - 0.5;
+    return {
+      T_ms: l.T_ms, d: l.d, kp: ensaio.kp, amplitude_final: Math.max(...ensaio.e.filter((_, i) => ensaio.t[i] >= fim).map(Math.abs)),
+      classificacao: ensaio.classificacao, saiu: ensaio.saiu,
+    };
+  });
+  gravarCSV('A6', 'ensaios_acima_do_previsto.csv', residual);
+  const ocultas = residual.filter((r) => r.classificacao === 'amortece' || r.classificacao === 'sem oscilação');
   gravarJSON('A6', 'resumo.json', { erros });
 
   const porD = ATRASOS.map((d) => {
@@ -319,6 +349,8 @@ Módulo do erro relativo por d (apenas pontos com os dois valores):
 ${tabelaMd(['d', 'Pontos', 'Médio (%)', 'Máximo (%)'], porD)}
 
 **Expectativa:** Ku diminui quando T ou d aumentam. Previsto: ${decresce(monotonia.previsto)}. Medido: ${decresce(monotonia.medido)}. Concordância numérica entre medido e previsto: erro absoluto médio de ${num(media(erros.map((e) => Math.abs(e.erro))), 1)}% e máximo de ${num(Math.max(...erros.map((e) => Math.abs(e.erro))), 1)}%.
+
+**Diagnóstico** (ensaio com Kp 20% acima do Ku previsto; arquivos A6/ensaios_acima_do_previsto.csv e sensor_perto_do_centro.csv): a análise ainda classificou como amortecido em ${ocultas.length} de ${residual.length} pontos${ocultas.length ? `: ${ocultas.map((r) => `T = ${r.T_ms} ms, d = ${r.d} (amplitude nos últimos 0,5 s: ${num(r.amplitude_final, 4)})`).join('; ')}` : ''}. A análise ignora picos menores que ${num(ANALISE_PADRAO.amplitudeMinima, 2)}. Com desvio de ${num(sensor[0].desvio_mm, 1)} mm, o erro do sensor é ${num(100 * sensor[0].razao_para_linear, 0)}% do valor do modelo linear; com ${sensor[sensor.length - 1].desvio_mm} mm, ${num(100 * sensor[sensor.length - 1].razao_para_linear, 0)}%.
 
 **Pontos sem comparação:** ${semPar.length ? semPar.join('; ') : 'nenhum'}.
 
