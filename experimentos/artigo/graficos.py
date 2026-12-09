@@ -229,6 +229,38 @@ def a3():
     i.set_xlabel("Tempo desde a entrada na curva (s)")
     e.legend(ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     salvar(fig, "A3", "figA3_integral")
+    a3_saturacao(curva)
+
+
+def a3_saturacao(curva):
+    """Complemento da A3: com e sem o limite de roda reduzido, para cada Ki > 0."""
+    resumo = ler_json("A3", "saturacao_resumo.json")
+    limite = resumo["limite_figura"]
+    if limite is None:
+        return
+    series = ler("A3", "saturacao_series.csv")
+    kis = sorted({n(r["ki"]) for r in series} - {0.0})
+    fig, eixos = plt.subplots(2, len(kis), figsize=(LARGURA, 10 * CM), sharex=True, sharey="row", layout="constrained")
+    rot_limite = f"limite de {virgula(limite)} m/s por roda"
+    for coluna, ki in enumerate(kis):
+        e, i = eixos[0][coluna], eixos[1][coluna]
+        for saturacao, cor, estilo, rotulo in (("0", PRETO, "-", "sem limite"), ("1", LARANJA, "--", rot_limite)):
+            d = [r for r in series if n(r["ki"]) == ki and r["saturacao"] == saturacao
+                 and curva["inicio"] - 0.3 <= n(r["s"]) <= curva["fim"] + 1.0]
+            x = [n(r["s"]) - curva["inicio"] for r in d]
+            e.plot(x, [n(r["e"]) for r in d], color=cor, linestyle=estilo, linewidth=0.8, label=rotulo)
+            i.plot(x, [n(r["I"]) for r in d], color=cor, linestyle=estilo, label=rotulo)
+        for ax in (e, i):
+            for s in (0, curva["fim"] - curva["inicio"]):
+                ax.axvline(s, color=CLARO, linewidth=0.8, zorder=0)
+            eixos_br(ax)
+        letra = "ab"[coluna]
+        valor = f"{ki:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+        i.set_xlabel(f"Distância desde o início da curva (m)\n({letra}) " + r"$K_i$ = " + valor)
+    eixos[0][0].set_ylabel("Erro e (adimensional)")
+    eixos[1][0].set_ylabel("Parcela I (m/s)")
+    fig.legend(*eixos[0][0].get_legend_handles_labels(), loc="outside upper center", ncol=2)
+    salvar(fig, "A3", "figA3_saturacao")
 
 
 def a4():

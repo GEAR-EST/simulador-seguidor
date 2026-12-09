@@ -4,6 +4,7 @@ import {
   FATOR_TEMPO_LIMITE, SEMENTES, VOLTAS_TESTE, condicao, correrVolta, gravarCSV, gravarJSON, lerJSON, linhaResumo, media, num, pista,
   resumir, sementesTeste, tabelaMd, testar, type Ganhos, type Resumo, type SaidaAtividade, type Volta,
 } from './comum';
+import { a3Saturacao } from './a3_saturacao';
 
 const PISTA_A1 = 'media';
 const V = 1.5;
@@ -219,6 +220,7 @@ export function a3(): SaidaAtividade {
     const [x, y] = [false, true].map((s) => linhas.find((l) => l.ki === ki && l.saturacao === s)!);
     return Math.abs((x.erro_rms as number) - (y.erro_rms as number));
   }));
+  const complemento = a3Saturacao(PISTA_A3, V, g, kis, curva);
   const relatorio = `## A3. A ação integral
 
 **Parâmetros:** pista Fácil A (a de curva de raio constante mais extensa entre todas as pistas: raio ${num(curva.raio, 2)} m, ${Math.abs(curva.angulo)} graus, de s = ${num(curva.inicio, 2)} a ${num(curva.fim, 2)} m), modo ideal a ${num(V, 1)} m/s, Kp = ${num(g.kp)} e Kd = ${num(g.kd)} (melhores da A2, ideal), ${VOLTAS_TESTE} voltas por caso. Saturação ligada usa o limite padrão do modo ideal, 8 m/s por roda.
@@ -227,13 +229,14 @@ export function a3(): SaidaAtividade {
 
 ${tabelaMd(['Ki', 'Saturação', 'Erro médio na curva', 'Erro RMS', 'Completas (%)', 'Maior módulo da parcela I (m/s)', 'Amostras saturadas (%)'], tab)}
 
-**Expectativa:** o integrador reduz o módulo do erro médio na curva (Ki moderado contra Ki = 0): ${reduz ? 'concordou' : 'não concordou'}. Acúmulo durante a saturação: ${saturacoes.every((s) => s === 0) ? 'não pôde ser observado, porque nenhuma amostra saturou com o limite de 8 m/s' : `a saturação atingiu no máximo ${num(Math.max(...saturacoes), 2)}% das amostras`}${iguais ? '; os resultados com saturação ligada e desligada foram idênticos' : `; entre saturação ligada e desligada o erro RMS mudou no máximo ${num(difSaturacao, 4)}`}. Com Ki = 30 não houve perda de voltas. **Estes dados não mostram acúmulo do integrador por saturação.**
+**Expectativa:** o integrador reduz o módulo do erro médio na curva (Ki moderado contra Ki = 0): ${reduz ? 'concordou' : 'não concordou'}. Acúmulo durante a saturação: ${saturacoes.every((s) => s === 0) ? 'não pôde ser observado, porque nenhuma amostra saturou com o limite de 8 m/s' : `a saturação atingiu no máximo ${num(Math.max(...saturacoes), 2)}% das amostras`}${iguais ? '; os resultados com saturação ligada e desligada foram idênticos' : `; entre saturação ligada e desligada o erro RMS mudou no máximo ${num(difSaturacao, 4)}`}. Com Ki = 30 não houve perda de voltas. **Com o limite padrão, estes dados não mostram acúmulo do integrador por saturação.**
 
 **Falhas:** nenhuma de execução. O simulador não tem anti-acúmulo (anti-windup).
-`;
+
+${complemento.relatorio}`;
   return {
     sementes: { teste: sementesTeste(PISTA_A3) },
-    parametros: { pista: PISTA_A3, condicao: condicao('ideal', V), kp: g.kp, kd: g.kd, kis, saturacao: [false, true], curva },
+    parametros: { pista: PISTA_A3, condicao: condicao('ideal', V), kp: g.kp, kd: g.kd, kis, saturacao: [false, true], curva, complemento: complemento.parametros },
     relatorio,
   };
 }
