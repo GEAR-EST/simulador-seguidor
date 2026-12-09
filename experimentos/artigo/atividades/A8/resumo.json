@@ -1,10 +1,28 @@
 {
   "avisos": [
-    "C1: equipe Manual ausente (experimentos/artigo/ganhos_manuais.json sem ganhos).",
-    "C1: equipe ZN ausente (Mesmo com Kp muito pequeno a oscilação não diminui: não há ganho crítico (o robô é instável com só o termo P)).",
-    "C2: equipe Manual ausente (experimentos/artigo/ganhos_manuais.json sem ganhos)."
+    "C1: equipe ZN ausente (Mesmo com Kp muito pequeno a oscilação não diminui: não há ganho crítico (o robô é instável com só o termo P))."
   ],
   "estatisticas": [
+    {
+      "condicao": "C1",
+      "pista": "media",
+      "comparacao": "AG x Manual",
+      "n": 20,
+      "w_mais": 0,
+      "w_menos": 210,
+      "p_bilateral": 0.0000019073486328125,
+      "mediana_diferenca": -0.17356639118751138
+    },
+    {
+      "condicao": "C1",
+      "pista": "dificil",
+      "comparacao": "AG x Manual",
+      "n": 20,
+      "w_mais": 0,
+      "w_menos": 210,
+      "p_bilateral": 0.0000019073486328125,
+      "mediana_diferenca": -0.10241966124674196
+    },
     {
       "condicao": "C2",
       "pista": "media",
@@ -17,6 +35,16 @@
     },
     {
       "condicao": "C2",
+      "pista": "media",
+      "comparacao": "AG x Manual",
+      "n": 20,
+      "w_mais": 0,
+      "w_menos": 210,
+      "p_bilateral": 0.0000019073486328125,
+      "mediana_diferenca": -0.07307105262978895
+    },
+    {
+      "condicao": "C2",
       "pista": "dificil",
       "comparacao": "AG x ZN",
       "n": 20,
@@ -24,11 +52,32 @@
       "w_menos": 210,
       "p_bilateral": 0.0000019073486328125,
       "mediana_diferenca": -0.27407166723343224
+    },
+    {
+      "condicao": "C2",
+      "pista": "dificil",
+      "comparacao": "AG x Manual",
+      "n": 20,
+      "w_mais": 0,
+      "w_menos": 210,
+      "p_bilateral": 0.0000019073486328125,
+      "mediana_diferenca": -0.10783222136840839
     }
   ],
   "classificacao": [
     {
       "posicao": 1,
+      "condicao": "C1",
+      "nivel": "Competidor",
+      "equipe": "Manual",
+      "vencidas": 8,
+      "completasIsoladas": 8,
+      "tempo": 116.925000000019,
+      "medalha": "ouro",
+      "etapas": "11111111"
+    },
+    {
+      "posicao": 2,
       "condicao": "C1",
       "nivel": "Competidor",
       "equipe": "Algoritmo genético",
@@ -39,7 +88,7 @@
       "etapas": "11111111"
     },
     {
-      "posicao": 2,
+      "posicao": 3,
       "condicao": "C1",
       "nivel": "Competidor",
       "equipe": "Base",
@@ -64,6 +113,17 @@
       "posicao": 2,
       "condicao": "C2",
       "nivel": "Profissional",
+      "equipe": "Manual",
+      "vencidas": 2,
+      "completasIsoladas": 2,
+      "tempo": 9.479999999999915,
+      "medalha": "-",
+      "etapas": "11000000"
+    },
+    {
+      "posicao": 3,
+      "condicao": "C2",
+      "nivel": "Profissional",
       "equipe": "Base",
       "vencidas": 0,
       "completasIsoladas": 0,
@@ -72,7 +132,7 @@
       "etapas": "00000000"
     },
     {
-      "posicao": 3,
+      "posicao": 4,
       "condicao": "C2",
       "nivel": "Profissional",
       "equipe": "Ziegler-Nichols",

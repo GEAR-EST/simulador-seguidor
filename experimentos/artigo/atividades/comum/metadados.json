@@ -944,29 +944,29 @@
           "sementesAvaliacao": 3
         },
         "manual": {
-          "participante_experiencia_previa_pid": null,
+          "participante_experiencia_previa_pid": "já sintonizou um robô real e é familiar com a plataforma",
           "C1": {
-            "kp": null,
-            "ki": null,
-            "kd": null,
-            "tentativas": null,
-            "tempo_min": null,
-            "arquivo_historico": null
+            "kp": 1.5,
+            "ki": 0,
+            "kd": 0.1,
+            "tentativas": 14,
+            "tempo_min": 5,
+            "arquivo_historico": "historico_manual_C1.csv"
           },
           "C2": {
-            "kp": null,
-            "ki": null,
-            "kd": null,
-            "tentativas": null,
-            "tempo_min": null,
-            "arquivo_historico": null
+            "kp": 1.3,
+            "ki": 20,
+            "kd": 0.1,
+            "tentativas": 17,
+            "tempo_min": 5.5,
+            "arquivo_historico": "historico_manual_C2.csv"
           }
         }
       },
-      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "commit": "bf84ac8fed6c29a830c6868c609ed7606f259b23",
       "codigo_modificado": false,
-      "data": "2026-12-08T23:04:18.003Z",
-      "duracao_s": 142.94512250000002
+      "data": "2026-12-09T01:53:54.642Z",
+      "duracao_s": 136.7296062
     }
   }
 }
