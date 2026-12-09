@@ -291,12 +291,25 @@
           "fim": 3.1849555921538757,
           "raio": 0.4,
           "angulo": -270
+        },
+        "complemento": {
+          "limites_roda": [
+            1.6,
+            1.8,
+            2,
+            2.5,
+            3,
+            4,
+            8
+          ],
+          "minimo_pareadas": 15,
+          "fim_janela": 3.884955592153876
         }
       },
-      "commit": "9d026c64cce2c7a458fc5af4e29584b7dd9836f3",
+      "commit": "1720748c1c81f3cf6b7a12b364d20cdda96236ed",
       "codigo_modificado": false,
-      "data": "2026-12-08T22:58:10.008Z",
-      "duracao_s": 1.1871661999999996
+      "data": "2026-12-09T01:06:45.030Z",
+      "duracao_s": 7.0989816
     },
     "A4": {
       "sementes": {

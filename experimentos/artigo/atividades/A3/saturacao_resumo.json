@@ -1,0 +1,206 @@
+{
+  "limites_roda": [
+    1.6,
+    1.8,
+    2,
+    2.5,
+    3,
+    4,
+    8
+  ],
+  "limite_figura": 1.6,
+  "fim_janela": 3.884955592153876,
+  "minimo_pareadas": 15,
+  "semente_serie": 1979597231,
+  "casos": [
+    {
+      "ki": 0,
+      "limite": 1.6,
+      "pct": 100,
+      "satCurva": 97.55161981766875,
+      "piorI": 0,
+      "piorPico": 0,
+      "acumulo": false
+    },
+    {
+      "ki": 0,
+      "limite": 1.8,
+      "pct": 100,
+      "satCurva": 58.30991773420146,
+      "piorI": 0,
+      "piorPico": 0,
+      "acumulo": false
+    },
+    {
+      "ki": 0,
+      "limite": 2,
+      "pct": 100,
+      "satCurva": 16.50170533132151,
+      "piorI": 0,
+      "piorPico": 1,
+      "acumulo": false
+    },
+    {
+      "ki": 0,
+      "limite": 2.5,
+      "pct": 100,
+      "satCurva": 3.190376569037657,
+      "piorI": 0,
+      "piorPico": 3,
+      "acumulo": false
+    },
+    {
+      "ki": 0,
+      "limite": 3,
+      "pct": 100,
+      "satCurva": 3.7137848695649445,
+      "piorI": 0,
+      "piorPico": 4,
+      "acumulo": false
+    },
+    {
+      "ki": 0,
+      "limite": 4,
+      "pct": 100,
+      "satCurva": 4.497111581678726,
+      "piorI": 0,
+      "piorPico": 2,
+      "acumulo": false
+    },
+    {
+      "ki": 0,
+      "limite": 8,
+      "pct": 100,
+      "satCurva": 0,
+      "piorI": 0,
+      "piorPico": 0,
+      "acumulo": false
+    },
+    {
+      "ki": 0.8983006520552592,
+      "limite": 1.6,
+      "pct": 100,
+      "satCurva": 94.76971436381031,
+      "piorI": 20,
+      "piorPico": 10,
+      "acumulo": false
+    },
+    {
+      "ki": 0.8983006520552592,
+      "limite": 1.8,
+      "pct": 100,
+      "satCurva": 58.88215496527435,
+      "piorI": 20,
+      "piorPico": 0,
+      "acumulo": false
+    },
+    {
+      "ki": 0.8983006520552592,
+      "limite": 2,
+      "pct": 100,
+      "satCurva": 22.259423806219566,
+      "piorI": 20,
+      "piorPico": 0,
+      "acumulo": false
+    },
+    {
+      "ki": 0.8983006520552592,
+      "limite": 2.5,
+      "pct": 100,
+      "satCurva": 6.64008532283206,
+      "piorI": 20,
+      "piorPico": 0,
+      "acumulo": false
+    },
+    {
+      "ki": 0.8983006520552592,
+      "limite": 3,
+      "pct": 100,
+      "satCurva": 2.137143560353011,
+      "piorI": 20,
+      "piorPico": 1,
+      "acumulo": false
+    },
+    {
+      "ki": 0.8983006520552592,
+      "limite": 4,
+      "pct": 100,
+      "satCurva": 0,
+      "piorI": 0,
+      "piorPico": 20,
+      "acumulo": false
+    },
+    {
+      "ki": 0.8983006520552592,
+      "limite": 8,
+      "pct": 100,
+      "satCurva": 0,
+      "piorI": 0,
+      "piorPico": 0,
+      "acumulo": false
+    },
+    {
+      "ki": 30,
+      "limite": 1.6,
+      "pct": 100,
+      "satCurva": 96.25244715562494,
+      "piorI": 20,
+      "piorPico": 19,
+      "acumulo": true
+    },
+    {
+      "ki": 30,
+      "limite": 1.8,
+      "pct": 100,
+      "satCurva": 61.50331147229592,
+      "piorI": 20,
+      "piorPico": 9,
+      "acumulo": false
+    },
+    {
+      "ki": 30,
+      "limite": 2,
+      "pct": 100,
+      "satCurva": 16.15845380636974,
+      "piorI": 18,
+      "piorPico": 6,
+      "acumulo": false
+    },
+    {
+      "ki": 30,
+      "limite": 2.5,
+      "pct": 100,
+      "satCurva": 0.767412256773959,
+      "piorI": 10,
+      "piorPico": 7,
+      "acumulo": false
+    },
+    {
+      "ki": 30,
+      "limite": 3,
+      "pct": 100,
+      "satCurva": 0.06401163847972359,
+      "piorI": 8,
+      "piorPico": 2,
+      "acumulo": false
+    },
+    {
+      "ki": 30,
+      "limite": 4,
+      "pct": 100,
+      "satCurva": 0,
+      "piorI": 11,
+      "piorPico": 1,
+      "acumulo": false
+    },
+    {
+      "ki": 30,
+      "limite": 8,
+      "pct": 100,
+      "satCurva": 0,
+      "piorI": 0,
+      "piorPico": 0,
+      "acumulo": false
+    }
+  ]
+}
