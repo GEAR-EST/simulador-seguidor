@@ -19,7 +19,7 @@ A equipe Manual da atividade 8 usa os ganhos que uma pessoa ajusta na interface,
 2. Defina os ganhos iniciais: **Kp = 0,5**, **Ki = 0** e **Kd = 0**.
 3. Deixe o fim de volta em **Parar** (uma volta por tentativa).
 4. Em Configurações, Histórico, apague o histórico (exporte antes se quiser guardar o que já havia).
-5. Marque o horário. Ajuste os ganhos e rode uma volta por tentativa, por no máximo **10 minutos**. Use apenas a aba Pilotar: sem Ziegler-Nichols e sem algoritmo genético.
+5. Marque o horário. Ajuste os ganhos e rode uma volta por tentativa, por no máximo **5 minutos**. Use apenas a aba Pilotar: sem Ziegler-Nichols e sem algoritmo genético.
 6. Ao terminar, em Configurações, Histórico, use **Exportar CSV** e salve o arquivo como `experimentos/artigo/historico_manual_C1.csv` (ou `_C2.csv`).
 7. Registre em `experimentos/artigo/ganhos_manuais.json`:
    - `kp`, `ki`, `kd`: os ganhos finais escolhidos;
