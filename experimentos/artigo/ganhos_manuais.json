@@ -1,19 +1,19 @@
 {
-  "participante_experiencia_previa_pid": null,
+  "participante_experiencia_previa_pid": "já sintonizou um robô real e é familiar com a plataforma",
   "C1": {
-    "kp": null,
-    "ki": null,
-    "kd": null,
-    "tentativas": null,
-    "tempo_min": null,
-    "arquivo_historico": null
+    "kp": 1.5,
+    "ki": 0,
+    "kd": 0.1,
+    "tentativas": 14,
+    "tempo_min": 5,
+    "arquivo_historico": "historico_manual_C1.csv"
   },
   "C2": {
-    "kp": null,
-    "ki": null,
-    "kd": null,
-    "tentativas": null,
-    "tempo_min": null,
-    "arquivo_historico": null
+    "kp": 1.3,
+    "ki": 20,
+    "kd": 0.1,
+    "tentativas": 17,
+    "tempo_min": 5.5,
+    "arquivo_historico": "historico_manual_C2.csv"
   }
 }
